@@ -155,3 +155,11 @@ Chrome 웹 스토어 설치 · Windows Chrome 검증 · 확장·오류 서버 �
 
 [제품 소개](day-019-chatondc/README.md) · [포털 상세](https://daily-odd-builds-portal.web.app/detail?id=day-2026-10-30) · [개인정보처리방침](https://daily-odd-builds-portal.web.app/privacy/chatondc)
 <!-- day019:end -->
+
+<!-- day020:start -->
+## Day 020 — 모아뷰 · MoaView
+
+사진을 넘기다 영상이 나와도 같은 창에서 봅니다. 폴더 네 개를 나란히 열고, 세로 영상을 볼 때는 오른쪽 두 칸을 합쳐 보세요.
+
+[Windows 11 x64 설치판](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day020-moaview-v0.8.1/MoaView-0.8.1-Setup-x64.exe) · [포터블과 전체 다운로드](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day020-moaview-v0.8.1) · [화면과 사용법](day-020-moaview/README.md) · [포털 상세](https://daily-odd-builds-portal.web.app/detail?id=day-2026-10-31)
+<!-- day020:end -->
