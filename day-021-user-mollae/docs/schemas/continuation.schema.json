@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "유저 몰래 갤러리 · 이어쓰기 v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "spice",
+    "revision",
+    "comments",
+    "posts"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "spice": {
+      "enum": [
+        "순한맛",
+        "중간맛",
+        "매운맛"
+      ]
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{32}$"
+    },
+    "comments": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "author",
+          "text",
+          "target"
+        ],
+        "properties": {
+          "author": {
+            "$ref": "#/$defs/author"
+          },
+          "text": {
+            "$ref": "#/$defs/text"
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^p[1-9]\\d?(?:\\.c[1-9]\\d?(?:\\.r[1-9]\\d?)?)?$"
+          }
+        }
+      }
+    },
+    "posts": {
+      "type": "array",
+      "maxItems": 1,
+      "items": {
+        "$ref": "#/$defs/post"
+      }
+    }
+  },
+  "anyOf": [
+    {
+      "properties": {
+        "comments": {
+          "type": "array",
+          "minItems": 1
+        }
+      }
+    },
+    {
+      "properties": {
+        "posts": {
+          "type": "array",
+          "minItems": 1
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "author": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10,
+      "not": {
+        "pattern": "[^가-힣ㄱ-ㅎA-Za-z0-9]"
+      }
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "\\S",
+      "not": {
+        "pattern": "[<>\\u0000-\\u001f\\u007f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]"
+      }
+    },
+    "reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "author",
+        "text"
+      ],
+      "properties": {
+        "author": {
+          "$ref": "#/$defs/author"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "comment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "author",
+        "text",
+        "replies"
+      ],
+      "properties": {
+        "author": {
+          "$ref": "#/$defs/author"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "replies": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/reply"
+          }
+        }
+      }
+    },
+    "post": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tag",
+        "author",
+        "title",
+        "body",
+        "comments"
+      ],
+      "properties": {
+        "tag": {
+          "enum": [
+            "잡담",
+            "질문",
+            "후기",
+            "정보",
+            "하소연"
+          ]
+        },
+        "author": {
+          "$ref": "#/$defs/author"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "\\S",
+          "not": {
+            "pattern": "[<>\\u0000-\\u001f\\u007f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]"
+          }
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 420,
+          "pattern": "\\S",
+          "not": {
+            "pattern": "[<>\\u0000-\\u0009\\u000b-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]"
+          }
+        },
+        "comments": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/comment"
+          },
+          "contains": {
+            "type": "object",
+            "required": [
+              "replies"
+            ],
+            "properties": {
+              "replies": {
+                "type": "array",
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

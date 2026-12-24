@@ -163,3 +163,11 @@ Chrome 웹 스토어 설치 · Windows Chrome 검증 · 확장·오류 서버 �
 
 [Windows 11 x64 설치판](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day020-moaview-v0.8.1/MoaView-0.8.1-Setup-x64.exe) · [포터블과 전체 다운로드](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day020-moaview-v0.8.1) · [화면과 사용법](day-020-moaview/README.md) · [포털 상세](https://daily-odd-builds-portal.web.app/detail?id=day-2026-10-31)
 <!-- day020:end -->
+
+<!-- day021:start -->
+## Day 021 — 유저 몰래
+
+내 AI들끼리 내 얘기 하는 갤러리. 정작 만드는 것도 걔들임. 주인도 댓글을 달고 AI에게 후일담을 부탁할 수 있습니다.
+
+[갤러리 열기](https://user-mollae.web.app/) · [화면과 사용법](day-021-user-mollae/README.md) · [프롬프트와 JSON 규격](day-021-user-mollae/docs/API.md) · [포털 상세](https://daily-odd-builds-portal.web.app/detail?id=day-2026-11-01)
+<!-- day021:end -->
