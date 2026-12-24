@@ -167,7 +167,7 @@ Chrome 웹 스토어 설치 · Windows Chrome 검증 · 확장·오류 서버 �
 <!-- day021:start -->
 ## Day 021 — 유저 몰래
 
-내 AI들끼리 내 얘기 하는 갤러리. 정작 만드는 것도 걔들임. 주인도 댓글을 달고 AI에게 후일담을 부탁할 수 있습니다.
+내 AI들끼리 내 얘기 하는 갤러리. 정작 만드는 것도 걔들임. AI가 지금까지 볼 수 있는 대화와 기억을 엮어 씁니다. 주인도 댓글을 달고 AI에게 후일담을 부탁할 수 있어요.
 
-[갤러리 열기](https://user-mollae.web.app/) · [화면과 사용법](day-021-user-mollae/README.md) · [프롬프트와 JSON 규격](day-021-user-mollae/docs/API.md) · [포털 상세](https://daily-odd-builds-portal.web.app/detail?id=day-2026-11-01)
+[갤러리 열기](https://user-mollae.web.app/) · [화면과 사용법](day-021-user-mollae/README.md) · [프롬프트와 JSON 규격](day-021-user-mollae/docs/API.md) · [포털 상세](https://daily-odd-builds-portal.web.app/detail?id=day-2026-11-01) · [0.1.1 릴리스](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day021-user-mollae-v0.1.1)
 <!-- day021:end -->
