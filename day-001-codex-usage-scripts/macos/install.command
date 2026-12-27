@@ -11,7 +11,12 @@ default_base="$HOME/Library/Application Support/DailyOddBuilds"
 install_base=${CODEX_USAGE_SCRIPTS_INSTALL_BASE:-"$default_base"}
 profile=${CODEX_USAGE_SCRIPTS_HOME:-"$default_base/CodexUsageMonitorScripts"}
 case "$install_base" in /*) ;; *) die 'Use an absolute installation path.' ;; esac
-case "$profile" in /*) ;; *) die 'Use an absolute profile path.' ;; esac
+while [ "$profile" != / ] && [ "${profile%/}" != "$profile" ]; do profile=${profile%/}; done
+case "$profile/" in
+    *'/../'*|*'/./'*|*'//'*) echo 'Use a normalized profile path.' >&2; exit 1 ;;
+    /*) ;;
+    *) echo 'Use an absolute profile path.' >&2; exit 1 ;;
+esac
 mkdir -p "$install_base"
 install_base=$(CDPATH='' cd -P -- "$install_base" && pwd -P)
 target="$install_base/CodexUsageMonitorScripts"
@@ -23,6 +28,16 @@ if [ -z "${CODEX_USAGE_SCRIPTS_INSTALL_BASE:-}" ]; then
 fi
 [ ! -L "$target" ] || die 'Linked installation folders are unsupported.'
 case "$profile" in "$target"|"$target"/*) die 'Keep the profile outside the app folder.' ;; esac
+# Check physical parents as well. An alias to the app must never become user data.
+parent=$profile
+while [ ! -d "$parent" ] && [ -n "$parent" ]; do
+    [ ! -L "$parent" ] || die 'Linked profile path is unavailable.'
+    parent=${parent%/*}
+done
+if [ -n "$parent" ]; then
+    physical=$(CDPATH='' cd -P -- "$parent" && pwd -P)
+    case "$physical" in "$target"|"$target"/*) die 'Keep the profile outside the app folder.' ;; esac
+fi
 export CODEX_USAGE_SCRIPTS_HOME="$profile"
 agent="$HOME/Library/LaunchAgents/com.dailyoddbuilds.codex-usage-scripts.plist"
 settings="$profile/settings.json"
@@ -52,12 +67,21 @@ owned_agent() {
         [ "$label" = 'com.dailyoddbuilds.codex-usage-scripts' ] || return 1
         program=$(/usr/bin/plutil -extract ProgramArguments.0 raw -o - "$agent" 2>/dev/null) || return 1
         [ "$program" = '/usr/bin/osascript' ] || return 1
-        program=$(/usr/bin/plutil -extract ProgramArguments.3 raw -o - "$agent" 2>/dev/null) || return 1
-        [ "$program" = "$target/macos/Monitor.js" ]
+        for index in 1 2 3 4; do
+            case "$index" in
+                1) expected=-l ;;
+                2) expected=JavaScript ;;
+                3) expected="$target/macos/Monitor.js" ;;
+                4) expected=--startup ;;
+            esac
+            program=$(/usr/bin/plutil -extract "ProgramArguments.$index" raw -o - "$agent" 2>/dev/null) || return 1
+            [ "$program" = "$expected" ] || return 1
+        done
+        if /usr/bin/plutil -extract ProgramArguments.5 xml1 -o - "$agent" >/dev/null 2>&1; then return 1; fi
+        return 0
     else
-        grep -F '<string>com.dailyoddbuilds.codex-usage-scripts</string>' "$agent" >/dev/null &&
-        grep -F '<string>/usr/bin/osascript</string>' "$agent" >/dev/null &&
-        grep -F "<string>$target/macos/Monitor.js</string>" "$agent" >/dev/null
+        # An unparseable login item must be preserved.
+        return 1
     fi
 }
 
@@ -96,7 +120,7 @@ cleanup() {
         if [ "$replaced" -eq 1 ] && [ -e "$target" ]; then
             # 시작 확인이 지연된 살아 있는 앱의 파일은 교체하지 않는다.
             if [ "$phase" = 'starting the monitor' ] && { [ "$code" -eq 124 ] || [ "$code" -eq 130 ]; }; then preserve_recovery; fi
-            if [ -e "$profile/instance.json" ] || ! owned_install "$target" || ! mv "$target" "$stage"; then preserve_recovery; fi
+            if [ -e "$profile/instance.json" ] || [ -e "$profile/instance.lock" ] || ! owned_install "$target" || ! mv "$target" "$stage"; then preserve_recovery; fi
         fi
         if [ -d "$backup" ] && { [ -e "$target" ] || ! mv "$backup" "$target"; }; then
             preserve_recovery
@@ -194,9 +218,11 @@ phase='verifying the staged files'
 if command -v shasum >/dev/null 2>&1; then
     (cd "$stage" && shasum -a 256 -c "$manifest" >/dev/null) || die 'Checksum mismatch. Extract the complete ZIP again.'
 elif [ -x /usr/bin/openssl ]; then
+    cr=$(printf '\r')
     while IFS= read -r line; do
         file=${line#*  }
         actual=$(/usr/bin/openssl dgst -sha256 < "$stage/$file")
+        actual=${actual%"$cr"}
         [ "${line%%  *}" = "${actual##* }" ] || die "Checksum mismatch: $file"
     done < "$manifest"
 else

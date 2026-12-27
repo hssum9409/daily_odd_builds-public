@@ -18,6 +18,7 @@ var nextUpdateStatus=0;
 var nextLogicAt=0,lastPointerState=false;
 var feedValidated=false, feedError=null, feedHttpStatus=0, feedReason='inactive', layoutFallback=false, lastFeedDiagnostic='';
 var feedRecoveryPending=false;
+var eventLoopActive = false;
 var launchDir = '', monitorReady = false, heartbeatAt = 0, reportedFailures = {};
 var startupFailures = 0, startupFailureLimit = 4, axTimeoutSet = false;
 function isNil(value) {
@@ -81,7 +82,27 @@ function writeFeedDiagnostic() {
 }
 function queueCommand(command, owner) {
     var id = unwrap($.NSUUID.UUID.UUIDString);
-    writeJSON(home + '/commands/' + id + '.json', {id: id, target: owner.id, command: command, at: now()});
+    var path = home + '/commands/' + id + '.json';
+    writeJSON(path, {id: id, target: owner.id, command: command, at: now()});
+    return path;
+}
+function forwardCommand(command, owner) {
+    if (!owner.id) throw new Error('Cannot verify the running monitor.');
+    var file = queueCommand(command, owner), fm = $.NSFileManager.defaultManager;
+    // The active loop consumes commands even in the slower, two-second waiting mode.
+    // A PID or a queued file on its own does not prove the loop is responsive.
+    for (var attempt = 0; attempt < 60; attempt++) {
+        if (!fm.fileExistsAtPath($(file))) {
+            var current = readJSON(home + '/instance.json');
+            if (current && current.ready && current.id === owner.id && current.pid === owner.pid &&
+                current.root === root && Number.isFinite(current.heartbeat) &&
+                Math.abs(now() - current.heartbeat) <= 15) return;
+            throw new Error('The running monitor changed or stopped responding. Reopen it.');
+        }
+        $.NSThread.sleepForTimeInterval(0.1);
+    }
+    fm.removeItemAtPathError($(file), $());
+    throw new Error('The running monitor did not acknowledge the request. Check the menu bar.');
 }
 function instanceAlive(record) {
     if (!record || !Number.isInteger(Number(record.pid)) || Number(record.pid) <= 0) return false;
@@ -255,7 +276,7 @@ function rpcRead(notification) {
     } catch (_) { lastError = 'connection'; stopRPC(); nextUsage = now() + 10; if (once) onceResult = {error: 'connection'}; }
 }
 function startFeed() {
-    var args = ['--silent', '--show-error', '--max-time', '15', '--max-filesize', '2097152', '--proto', '=https', '--dump-header', home + '/feed.headers', '--output', home + '/feed.response', '--header', 'Accept: application/json', '--user-agent', 'CodexUsageMonitorScripts/' + defaults.version];
+    var args = ['--disable', '--silent', '--show-error', '--max-time', '15', '--max-filesize', '2097152', '--proto', '=https', '--dump-header', home + '/feed.headers', '--output', home + '/feed.response', '--header', 'Accept: application/json', '--user-agent', 'CodexUsageMonitorScripts/' + defaults.version];
     if (feedETag) args.push('--header', 'If-None-Match: ' + feedETag);
     args.push('https://codex-resets.com/api/v1/status');
     feedTask = task('/usr/bin/curl', args); nextFeed = now() + feedDelay;
@@ -601,7 +622,8 @@ function startupOwner() {
         if (isNil(plist)) return 'other';
         var config = ObjC.deepUnwrap(plist), args = config.ProgramArguments;
         return config.Label === 'com.dailyoddbuilds.codex-usage-scripts' && Array.isArray(args) &&
-            args[0] === '/usr/bin/osascript' && args[3] === root + '/macos/Monitor.js' ? 'own' : 'other';
+            args.length === 5 && args[0] === '/usr/bin/osascript' && args[1] === '-l' && args[2] === 'JavaScript' &&
+            args[3] === root + '/macos/Monitor.js' && args[4] === '--startup' ? 'own' : 'other';
     } catch (error) { warnOnce('startup registration', error); return 'other'; }
 }
 function setStartup(enabled) {
@@ -647,17 +669,25 @@ function shutdown() {
     if (stopping) return; stopping = true; stopRPC();
     try { stopUpdateCheck(); } catch (error) { warnOnce('stop update', error); }
     if (feedTask) { try { if (feedTask.running) feedTask.terminate; } catch (_) { } }
-    if (timer) { timer.invalidate; timer = null; }
+    if (timer) {
+        try { timer.invalidate; } catch (error) { warnOnce('stop timer', error); }
+        timer = null;
+    }
     if (mode === 'free') { try { saveSettings(); } catch (error) { warnOnce('save settings', error); } }
-    if (app) {
-        app.stop($());
+    if (app && eventLoopActive) {
         // 타이머에서 stop:만 호출하면 다음 사용자 입력 전까지 run이 돌아오지 않을 수 있다.
         // 실제로 루프가 끝나기 전에는 다른 설치기가 파일을 교체할 수 없도록 한다.
         try {
+            app.stop($());
             var wake = $.NSEvent.otherEventWithTypeLocationModifierFlagsTimestampWindowNumberContextSubtypeData1Data2(
                 $.NSEventTypeApplicationDefined || 15, $.NSMakePoint(0, 0), 0, 0, 0, $(), 0, 0, 0);
-            if (!isNil(wake)) app.postEventAtStart(wake, true);
-        } catch (error) { warnOnce('event loop wake', error); }
+            if (isNil(wake)) throw new Error('No wake event');
+            app.postEventAtStart(wake, true);
+        } catch (error) {
+            warnOnce('event loop wake', error);
+            // terminate: may end osascript without returning from run.
+            try { releaseInstance(); } finally { app.terminate($()); }
+        }
     }
 }
 function releaseInstance() {
@@ -688,7 +718,7 @@ function tick() {
         for (var ci = 0; ci < Math.min(16, commands.length); ci++) {
             var control = commands[ci].value;
             $.NSFileManager.defaultManager.removeItemAtPathError($(home + '/commands/' + commands[ci].file), $());
-            if (!control || (control.target && control.target !== instanceId) || !Number.isFinite(control.at) || now() - control.at > 60) continue;
+            if (!control || (control.target && control.target !== instanceId) || !Number.isFinite(control.at) || Math.abs(now() - control.at) > 60) continue;
             if (control.command === 'stop') { shutdown(); return; }
             if (control.command === 'settings') showSettings();
             if (control.command === 'reopen') { if (settings.placement === 'hidden') showSettings(); else { nextUsage = 0; nextFeed = 0; } }
@@ -799,7 +829,7 @@ function run(argv) {
             if (previous.root && previous.root !== root) throw new Error('Quit the monitor running from another folder first.');
             if (requestStop) { queueCommand('stop', previous); return 'Stop requested'; }
             if (!previous.ready) throw new Error('Another monitor is still starting. Retry shortly.');
-            queueCommand(argv.indexOf('--settings') >= 0 ? 'settings' : argv.indexOf('--reopen') >= 0 ? 'reopen' : 'refresh', previous);
+            forwardCommand(argv.indexOf('--settings') >= 0 ? 'settings' : argv.indexOf('--reopen') >= 0 ? 'reopen' : 'refresh', previous);
             acknowledgeLaunch('forwarded');
             return 'Already running';
         }
@@ -836,7 +866,9 @@ function run(argv) {
         if (argv.indexOf('--settings') >= 0 || (argv.indexOf('--reopen') >= 0 && settings.placement === 'hidden')) showSettings();
         stage = 'event loop';
         timer = $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(0.05, delegate, 'tick:', $(), true);
-        app.run;
+        if (isNil(timer)) throw new Error('Cannot create monitor timer.');
+        eventLoopActive = true;
+        try { app.run; } finally { eventLoopActive = false; }
         if (startupFailures >= startupFailureLimit) throw new Error('Monitor initialization failed repeatedly. Check the startup log.');
         return '';
     } catch (error) {

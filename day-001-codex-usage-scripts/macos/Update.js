@@ -20,7 +20,7 @@ function run(argv) {
     }
     // 새 작업 폴더에도 attributes 사전 대신 NSNull이 전달되지 않도록 bridged nil을 쓴다.
     function mkdir(p){if(!fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError($(p),true,$(),$()))throw new Error('update_install');}
-    function exec(path,args,installBase){
+    function exec(path,args,installBase,cwd){
         var p=$.NSTask.alloc.init,out=$.NSPipe.pipe,environment=$.NSProcessInfo.processInfo.environment.mutableCopy;
         // argv로 받은 프로필과 설치 위치를 자식에도 전달한다. 포터블/별도 QA 프로필을 섞지 않는다.
         environment.setObjectForKey($(home),$('CODEX_USAGE_SCRIPTS_HOME'));
@@ -30,6 +30,9 @@ function run(argv) {
             if(installBase)environment.setObjectForKey($(installBase),$('CODEX_USAGE_SCRIPTS_INSTALL_BASE'));
             else environment.removeObjectForKey($('CODEX_USAGE_SCRIPTS_INSTALL_BASE'));
         }
+        if(path==='/usr/bin/unzip')environment.setObjectForKey($('C'),$('LC_ALL'));
+        p.currentDirectoryPath=$(cwd || '/tmp');
+        p.standardInput=$.NSFileHandle.fileHandleForReadingAtPath($('/dev/null'));
         p.environment=environment;p.launchPath=$(path);p.arguments=$(args);p.standardOutput=out;p.standardError=$.NSFileHandle.fileHandleForWritingAtPath($('/dev/null'));
         p.launch;var bytes=out.fileHandleForReading.readDataToEndOfFile;p.waitUntilExit;
         var code=Number(p.terminationStatus);
@@ -38,37 +41,64 @@ function run(argv) {
         if(code!==0){exitCode=code;throw new Error(phase);}
         return ObjC.unwrap($.NSString.alloc.initWithDataEncoding(bytes,$.NSUTF8StringEncoding))||'';
     }
-    eval(read(root+'/common/updates.js'));
-    var current=json(root+'/defaults.json').version,cache=json(home+'/updates.json')||{},now=Date.now()/1000;
+    mkdir(safe(home));
+    var ScriptUpdates=eval(read(root+'/common/updates.js')+'\nScriptUpdates;');
+    var current=(json(root+'/defaults.json')||{}).version,cache=json(home+'/updates.json')||{},now=Date.now()/1000;
+    if(!ScriptUpdates || !ScriptUpdates.version(current))throw new Error('update_response');
     if(cache.blockedUntil>now && cache.blockedUntil<=now+86400)return 'rate limited';
     if(!force && cache.nextCheck>now && cache.nextCheck<=now+86400)return 'cached';
     var lock=$.NSDistributedLock.lockWithPath($(home+'/update.lock'));
+    if(missing(lock))throw new Error('update_install');
     if(!lock.tryLock){
         // 조회/교체는 수분 안에 끝난다. 비정상 종료 후의 오래된 잠금만 복구한다.
-        var date=lock.lockDate,age=date?-Number(date.timeIntervalSinceNow):0;
+        var date=lock.lockDate,age=missing(date)?0:-Number(date.timeIntervalSinceNow);
         var owner=json(home+'/update-owner.json'),live=false;
         if(owner && Number.isInteger(owner.pid) && owner.pid>0){
             try{live=exec('/bin/ps',['-ww','-p',String(owner.pid),'-o','command=']).indexOf(owner.root+'/macos/Update.js')>=0;}
             catch(_){return 'busy';}
         }
         if(live)return 'busy';
-        if(age<600)return 'busy';lock.breakLock;if(!lock.tryLock)return 'busy';
+        var latestLock=lock.lockDate;
+        if(!(age>=600) || missing(latestLock) || !(-Number(latestLock.timeIntervalSinceNow)>=600))return 'busy';
+        lock.breakLock;if(!lock.tryLock)return 'busy';
     }
     var jobId=ObjC.unwrap($.NSUUID.UUID.UUIDString),job=home+'/updates/'+jobId,backup=job+'/backup',files=[],oldFiles=[],swapped=false,candidate=null;
     cache.nextCheck=now+21600;
     function status(s){cache.status=s;write(home+'/updates.json',cache);}
     function fetch(url,path,max){
         if(!/^https:\/\/(api\.github\.com|github\.com)\//.test(url))throw new Error('update_download');
-        var result=exec('/usr/bin/curl',['--silent','--show-error','--location','--proto','=https','--proto-redir','=https','--connect-timeout','10','--max-time','30','--max-filesize',String(max),'-A','CodexUsageMonitorScripts-Updater','-D',path+'.headers','-o',path,'--write-out','%{url_effective}\n%{http_code}',url]).split('\n'),final=result[0],code=Number(result[1]);
+        var headerFile=path+'.headers',result,headers;
+        try {
+            result=exec('/usr/bin/curl',['--disable','--silent','--show-error','--location','--proto','=https','--proto-redir','=https',
+                '--connect-timeout','10','--max-time','30','--max-filesize',String(max),'-A','CodexUsageMonitorScripts-Updater',
+                '-D',headerFile,'-o',path,'--write-out','%{url_effective}\n%{http_code}',url]).split('\n');
+            headers=read(headerFile);
+        } finally { fm.removeItemAtPathError($(headerFile),$()); }
+        var final=result[0],code=Number(result[1]);
         if(!/^https:\/\/(api\.github\.com|github\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com)\//.test(final) || fileSize(path)>max)throw new Error('update_download');
-        if(code===403 || code===429){var matches=read(path+'.headers').match(/^retry-after:\s*(.+)$/gim)||[],retry=matches.length?matches[matches.length-1].replace(/^retry-after:\s*/i,'').trim():'',seconds=/^\d+$/.test(retry)?Number(retry):Math.max(0,(Date.parse(retry)-Date.now())/1000);cache.blockedUntil=now+Math.min(86400,Math.max(21600,Number.isFinite(seconds)?seconds:21600));cache.nextCheck=cache.blockedUntil;throw new Error('update_rate_limit');}
+        if(code===403 || code===429){var matches=headers.match(/^retry-after:\s*(.+)$/gim)||[],retry=matches.length?matches[matches.length-1].replace(/^retry-after:\s*/i,'').trim():'',seconds=/^\d+$/.test(retry)?Number(retry):Math.max(0,(Date.parse(retry)-Date.now())/1000);cache.blockedUntil=now+Math.min(86400,Math.max(21600,Number.isFinite(seconds)?seconds:21600));cache.nextCheck=cache.blockedUntil;throw new Error('update_rate_limit');}
         if(code!==200)throw new Error('update_network');
+        return headers;
+    }
+    function latest(){
+        var best=null, path=job+'/releases.json';
+        try {
+            for(var page=1;page<=10;page++){
+                // Only use the next relation as a signal. Keep every request on this repository.
+                var headers=fetch(ScriptUpdates.api+'&page='+page,path,4194304);
+                var item=ScriptUpdates.select(json(path),best?best.version:current,'macos');
+                if(item)best=item;
+                if(!/^link:.*rel="next"/im.test(headers))return best;
+            }
+            throw new Error('update_response');
+        } finally { fm.removeItemAtPathError($(path),$()); }
     }
     function digest(path){
         if(fm.isExecutableFileAtPath($('/usr/bin/shasum')))return exec('/usr/bin/shasum',['-a','256',path]).split(/\s/)[0];
         return exec('/usr/bin/openssl',['dgst','-sha256',path]).trim().split(/\s+/).pop();
     }
     function safe(path){
+        if(!path || path[0]!=='/' || /\/\.{1,2}(?:\/|$)/.test(path))throw new Error('update_install');
         var p=path;
         while(p && p!=='/'){
             var attr=fm.attributesOfItemAtPathError($(p),$());
@@ -78,12 +108,13 @@ function run(argv) {
         return path;
     }
     function payload(path){
-        var names=[],seen=Object.create(null);
+        var names=[],seen=Object.create(null),hashes=[];
         read(safe(path+'/payload.sha256')).replace(/\r?\n$/,'').split(/\r?\n/).forEach(function(line){
             var m=/^([a-f0-9]{64})  ([a-zA-Z0-9_][a-zA-Z0-9_./-]*)$/.exec(line);
             if(!m || /(\.\.|\/\/|\/\.|\/$|^windows\/|^installed\.txt$|^payload\.sha256$)/i.test(m[2]) ||
-                seen[m[2].toLowerCase()] || digest(safe(path+'/'+m[2]))!==m[1])throw new Error('update_checksum');
-            seen[m[2].toLowerCase()]=true;names.push(m[2]);
+                seen[m[2].toLowerCase()])throw new Error('update_checksum');
+            safe(path+'/'+m[2]);
+            seen[m[2].toLowerCase()]=true;names.push(m[2]);hashes.push(m[1]);
         });
         ['macos/Monitor.js','macos/Settings.js','macos/Setup.js','macos/Preferences.js','macos/Update.js',
             'macos/install.command','macos/run.command','macos/setup.command','macos/stop.command','macos/settings.command',
@@ -93,13 +124,25 @@ function run(argv) {
             'docs/licenses/MIT.ja.txt','docs/licenses/MIT.zh.txt'].forEach(function(n){
             if(names.indexOf(n)<0)throw new Error('update_checksum');
         });
+        if(fm.isExecutableFileAtPath($('/usr/bin/shasum'))){
+            // Only validated ASCII relative names reach shasum. One Perl process per manifest.
+            var lines=exec('/usr/bin/shasum',['-a','256'].concat(names),undefined,path).replace(/\r?\n$/,'').split(/\r?\n/);
+            if(lines.length!==names.length)throw new Error('update_checksum');
+            names.forEach(function(n,i){
+                if(lines[i]!==hashes[i]+'  '+n && lines[i]!==hashes[i]+' *'+n)throw new Error('update_checksum');
+            });
+        } else {
+            names.forEach(function(n,i){if(digest(path+'/'+n)!==hashes[i])throw new Error('update_checksum');});
+        }
         return names;
     }
     function copy(from,to,names){
         names.concat(['payload.sha256']).forEach(function(n){
             var dest=safe(to+'/'+n),temp=safe(dest+'.new-'+jobId),slash=n.lastIndexOf('/');
             mkdir(slash<0?to:to+'/'+n.slice(0,slash));
-            if(fm.fileExistsAtPath($(temp)))throw new Error('update_install');
+            var existing=fm.attributesOfItemAtPathError($(dest),$());
+            if((!missing(existing) && ObjC.unwrap(existing.objectForKey($.NSFileType))!=='NSFileTypeRegular') ||
+                fm.fileExistsAtPath($(temp)))throw new Error('update_install');
             // 포터블 폴더의 사용자 파일을 보존하며, 파일 단위로 완성된 사본만 교체한다.
             try {
                 exec('/bin/cp',['-f',safe(from+'/'+n),temp]);
@@ -125,7 +168,7 @@ function run(argv) {
         }
         if(!monitorAlive(record)){
             var last=json(path);
-            if(!last || last.id!==record.id || last.pid!==record.pid || last.root!==root || !fm.removeItemAtPathError($(path),$()))throw new Error('update_shutdown');
+            if(fm.fileExistsAtPath($(home+'/instance.lock')) || !last || last.id!==record.id || last.pid!==record.pid || last.root!==root || !fm.removeItemAtPathError($(path),$()))throw new Error('update_shutdown');
             return;
         }
         exec('/usr/bin/osascript',['-l','JavaScript',root+'/macos/Monitor.js','--stop']);
@@ -137,20 +180,22 @@ function run(argv) {
     }
     function start(expected){
         phase='update_startup';
+        var started=Math.floor(Date.now()/1000);
         try {exec('/bin/sh',[root+'/macos/run.command','--startup']);}
         catch(error){if(exitCode!==124)throw error;}
         var end=Date.now()+30000,first=null;
         while(Date.now()<end){
             var r=json(home+'/instance.json');
-            if(r && r.id && r.ready && r.version===expected && r.root===root){first=r;break;}
-            $.NSThread.sleepForTimeInterval(0.2);
+            if(r && r.id && r.ready && r.version===expected && r.root===root &&
+                Number.isFinite(r.heartbeat) && r.heartbeat>=started && r.heartbeat<=Date.now()/1000 && Date.now()/1000-r.heartbeat<=15){
+                if(first && r.id===first.id && r.pid===first.pid && r.heartbeat>first.heartbeat && monitorAlive(r)){
+                    exitCode=null;return;
+                }
+                first=r;
+            }
+            $.NSThread.sleepForTimeInterval(0.25);
         }
-        if(!first)throw new Error('update_startup');
-        $.NSThread.sleepForTimeInterval(2);
-        var last=json(home+'/instance.json');
-        if(!last || !last.ready || last.version!==expected || last.id!==first.id || last.pid!==first.pid || !monitorAlive(last))
-            throw new Error('update_startup');
-        exitCode=null;
+        throw new Error('update_startup');
     }
     var installBase;
     function checkDestination(){
@@ -172,8 +217,7 @@ function run(argv) {
     }
     try {
         write(home+'/update-owner.json',{pid:Number($.NSProcessInfo.processInfo.processIdentifier),root:root});mkdir(job);
-        status('update_checking');fetch(ScriptUpdates.api,job+'/releases.json',4194304);
-        candidate=ScriptUpdates.select(json(job+'/releases.json'),current,'macos');
+        status('update_checking');candidate=latest();
         if(!candidate){status('update_unavailable');return 'no update';}
         if(!force && candidate.version===cache.failedVersion){status('update_failed');return 'failed version skipped';}
         var settings=json(home+'/settings.json')||{},strings=json(root+'/strings.json'),words=strings[settings.language]||strings.ko;
@@ -185,15 +229,21 @@ function run(argv) {
         if(candidate.digest && candidate.digest!==sum)throw new Error('update_checksum');fetch(candidate.url,job+'/payload.zip',33554432);
         phase='update_checksum';
         if(digest(job+'/payload.zip')!==sum || fileSize(job+'/payload.zip')!==candidate.size)throw new Error('update_checksum');
-        var entries=exec('/usr/bin/unzip',['-Z1',job+'/payload.zip']).trim().split('\n'),seen={};
+        var entries=exec('/usr/bin/unzip',['-Z1',job+'/payload.zip']).replace(/\r?\n$/,'').split(/\r?\n/),seen=Object.create(null);
         if(entries.length>256)throw new Error('update_checksum');
         entries.forEach(function(n){
             if(!/^CodexUsageMonitorScripts\/[a-zA-Z0-9_][a-zA-Z0-9_./-]*$/.test(n) || /(\.\.|\/\/|\/\.|\/$)/.test(n) || seen[n.toLowerCase()])throw new Error('update_checksum');
             seen[n.toLowerCase()]=true;
         });
-        var listing=exec('/usr/bin/unzip',['-Z','-l',job+'/payload.zip']);if(/^l[rwx-]{9}/m.test(listing))throw new Error('update_checksum');
-        var sizes=listing.split('\n').filter(function(line){return /^-[rwx-]{9}/.test(line);}).map(function(line){return Number(line.trim().split(/\s+/)[3]);});
-        if(sizes.length!==entries.length || sizes.some(function(n){return !Number.isSafeInteger(n) || n<0;}) || sizes.reduce(function(a,b){return a+b;},0)>67108864)throw new Error('update_checksum');
+        var listing=exec('/usr/bin/unzip',['-Z','-l',job+'/payload.zip']),count=0,total=0;
+        listing.split(/\r?\n/).forEach(function(line){
+            if(!/^[a-z-][rwxstST-]{9}\s/.test(line))return;
+            var parts=line.split(/\s+/);
+            if(!/^-[rwx-]{9}$/.test(parts[0]) || !/^\d+$/.test(parts[3]) ||
+                parts[parts.length-1]!==entries[count++])throw new Error('update_checksum');
+            total+=Number(parts[3]);
+        });
+        if(count!==entries.length || !Number.isSafeInteger(total) || total>67108864)throw new Error('update_checksum');
         mkdir(job+'/payload');exec('/usr/bin/unzip',['-q',job+'/payload.zip','-d',job+'/payload']);var source=job+'/payload/CodexUsageMonitorScripts';files=payload(source);oldFiles=payload(root);
         if(files.length+1!==entries.length || files.concat(['payload.sha256']).some(function(n){return entries.indexOf('CodexUsageMonitorScripts/'+n)<0;}))throw new Error('update_checksum');
         if((json(source+'/defaults.json')||{}).version!==candidate.version)throw new Error('update_response');
@@ -207,7 +257,7 @@ function run(argv) {
             try{
                 // 실행 확인에 실패했지만 아직 시작 중인 프로세스일 수 있다. 확인할 대상이 없으면
                 // 백업을 보존하고, 시작 중인 파일을 덮어쓰는 자동 복구를 하지 않는다.
-                if(exitCode===124 && !json(home+'/instance.json'))throw new Error('update_startup');
+                if((exitCode===124 || exitCode===130) && !json(home+'/instance.json'))throw new Error('update_startup');
                 exitCode=null;stop();apply(backup,oldFiles,files);start(current);state='rolled_back';
             }
             catch(_){state='recovery_required';report.recoveryError=phase;report.recoveryExitCode=exitCode;}

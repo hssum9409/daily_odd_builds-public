@@ -1,6 +1,13 @@
-# Codex Usage Monitor Scripts 1.5.5 — 배포 안내
+# Codex Usage Monitor Scripts 1.5.6 — 배포 안내
 
-모든 배포물은 OS 내장 런타임으로 실행되는 스크립트입니다. 1.5.5에서 Mac 설치와 실행 확인을 개선했습니다. Mac은 **실기기 미검증 preview**입니다.
+모든 배포물은 OS 내장 런타임으로 실행되는 스크립트입니다. 1.5.6에서 Mac의 다시 열기와 업데이트 후 재시작 확인을 보완했습니다. Mac은 **실기기 미검증 preview**입니다.
+
+## 1.5.6 변경 사항
+
+- 실행 중인 Mac 모니터가 요청을 읽고 응답할 때만 다시 열기를 성공으로 처리합니다. 종료 이벤트를 만들 수 없는 경우에도 실행 잠금 해제를 시도합니다.
+- 다음 페이지의 배포본까지 조회하고 압축 내부 목록과 해시를 확인합니다. 업데이트 뒤 같은 실행의 상태 갱신이 이어져야 성공합니다.
+- 설정 폴더가 설치 파일에 포함되거나 자동 실행 항목의 인수가 다른 경우 덮어쓰지 않습니다. 시작 중단으로 실행 여부가 불명확하면 이전 버전을 보존합니다.
+- 로컬 헤드리스 검사와 패키지 검사 기준입니다. 실제 Mac과 Windows UI에서 실행하지 않았습니다.
 
 ## 1.5.5 변경 사항
 
@@ -143,10 +150,10 @@ Windows 포터블의 실행용 CMD 창을 자동으로 닫고, 모니터는 콘�
 
 | 플랫폼 / 방식 | 다운로드 | 실행 |
 | --- | --- | --- |
-| Windows 설치형 · 권장 | `CodexUsageMonitorScripts-1.5.5-windows-installer.zip` | 전체 압축 해제 → `Install.cmd` |
-| Windows 포터블 | `CodexUsageMonitorScripts-1.5.5-windows-portable.zip` | 전체 압축 해제 → `Start.cmd` |
-| macOS 설치형 · preview | `CodexUsageMonitorScripts-1.5.5-macos-installer-preview.zip` | 전체 압축 해제 → `Install.command` |
-| macOS 포터블 · preview | `CodexUsageMonitorScripts-1.5.5-macos-portable-preview.zip` | 전체 압축 해제 → `Start.command` |
+| Windows 설치형 · 권장 | `CodexUsageMonitorScripts-1.5.6-windows-installer.zip` | 전체 압축 해제 → `Install.cmd` |
+| Windows 포터블 | `CodexUsageMonitorScripts-1.5.6-windows-portable.zip` | 전체 압축 해제 → `Start.cmd` |
+| macOS 설치형 · preview | `CodexUsageMonitorScripts-1.5.6-macos-installer-preview.zip` | 전체 압축 해제 → `Install.command` |
+| macOS 포터블 · preview | `CodexUsageMonitorScripts-1.5.6-macos-portable-preview.zip` | 전체 압축 해제 → `Start.command` |
 
 설치형은 Windows `%LOCALAPPDATA%/Programs/CodexUsageMonitorScripts`, Mac `~/Library/Application Support/DailyOddBuilds/CodexUsageMonitorScripts/app`에 복사됩니다. 설치 후 다운로드 ZIP과 원본 폴더를 삭제해도 됩니다. 포터블은 실행 폴더를 유지해야 합니다. 원본 ZIP은 삭제해도 됩니다. 관리자 권한이나 Python/Node 설치는 필요 없습니다.
 
