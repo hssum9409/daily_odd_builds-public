@@ -19,9 +19,9 @@
 
 <p align="center"><b><a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.13.0/Pogae-0.13.0-Setup-x64.exe">설치판 받기 →</a></b> · <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.13.0/Pogae-0.13.0-win-x64.zip">휴대판 ZIP</a> · <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.13.0/SHA256SUMS.txt">SHA-256</a></p>
 
-![포개 — 압축 · 압축 해제. 사진과 문서를 지퍼 폴더 하나로 묶고 다시 꺼내는 양방향 화살표](media/hero-compress-extract.webp)
+![포개 — 초록색 표지의 노란 지퍼가 열리며 포개져 있던 여행 사진과 문서가 펼쳐집니다](media/hero-compress-extract.webp)
 
-*압축과 해제를 표현한 AI 일러스트입니다.*
+*여러 파일을 한데 묶고 다시 꺼내는 모습을 그린 AI 일러스트입니다.*
 
 **포개는 Windows용 압축 프로그램입니다.**
 
