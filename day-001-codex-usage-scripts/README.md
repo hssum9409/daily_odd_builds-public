@@ -12,13 +12,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day001-v1.5.4"><img alt="버전 1.5.4" src="https://img.shields.io/badge/version-1.5.4-a5e4ce?labelColor=101617"></a>
+  <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day001-v1.5.5"><img alt="버전 1.5.5" src="https://img.shields.io/badge/version-1.5.5-a5e4ce?labelColor=101617"></a>
   <img alt="Windows 정적·회귀 검사" src="https://img.shields.io/badge/Windows-headless_verified-a5e4ce?labelColor=101617">
   <img alt="macOS 실기기 미검증 preview" src="https://img.shields.io/badge/macOS-preview-f1d77f?labelColor=101617">
   <a href="LICENSE"><img alt="코드 라이선스 MIT" src="https://img.shields.io/badge/code-MIT-a5e4ce?labelColor=101617"></a>
 </p>
 
-<p align="center"><b><a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day001-v1.5.4/CodexUsageMonitorScripts-1.5.4-windows-installer.zip">Windows 설치형 다운로드 →</a></b> · <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day001-v1.5.4">전체 다운로드와 변경 사항</a></p>
+<p align="center"><b><a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day001-v1.5.5/CodexUsageMonitorScripts-1.5.5-windows-installer.zip">Windows 설치형 다운로드 →</a></b> · <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day001-v1.5.5">전체 다운로드와 변경 사항</a></p>
 
 ![Codex Usage Monitor — 실제 Windows UI 렌더러와 지피쨩 아트로 구성한 소개 이미지](docs/images/hero.webp)
 
@@ -36,12 +36,12 @@ Day 001 of [daily_odd_builds](https://daily-odd-builds-portal.web.app/) · OS �
 
 | 환경 | 다운로드 | 압축 해제 후 실행 | 상태 |
 | --- | --- | --- | --- |
-| Windows 설치형 · 권장 | [설치형 ZIP](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day001-v1.5.4/CodexUsageMonitorScripts-1.5.4-windows-installer.zip) | `Install.cmd` | 정적·회귀 검사 · 이번 버전 실행 생략 |
-| Windows 포터블 | [포터블 ZIP](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day001-v1.5.4/CodexUsageMonitorScripts-1.5.4-windows-portable.zip) | `Start.cmd` | 정적·회귀 검사 · 이번 버전 실행 생략 |
-| Mac 설치형 | [설치형 preview ZIP](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day001-v1.5.4/CodexUsageMonitorScripts-1.5.4-macos-installer-preview.zip) | `Install.command` | **실기기 미검증 preview** |
-| Mac 포터블 | [포터블 preview ZIP](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day001-v1.5.4/CodexUsageMonitorScripts-1.5.4-macos-portable-preview.zip) | `Start.command` | **실기기 미검증 preview** |
+| Windows 설치형 · 권장 | [설치형 ZIP](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day001-v1.5.5/CodexUsageMonitorScripts-1.5.5-windows-installer.zip) | `Install.cmd` | 정적·회귀 검사 · 이번 버전 실행 생략 |
+| Windows 포터블 | [포터블 ZIP](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day001-v1.5.5/CodexUsageMonitorScripts-1.5.5-windows-portable.zip) | `Start.cmd` | 정적·회귀 검사 · 이번 버전 실행 생략 |
+| Mac 설치형 | [설치형 preview ZIP](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day001-v1.5.5/CodexUsageMonitorScripts-1.5.5-macos-installer-preview.zip) | `Install.command` | **실기기 미검증 preview** |
+| Mac 포터블 | [포터블 preview ZIP](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day001-v1.5.5/CodexUsageMonitorScripts-1.5.5-macos-portable-preview.zip) | `Start.command` | **실기기 미검증 preview** |
 
-[릴리즈 전체 파일](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day001-v1.5.4) · [SHA-256 체크섬](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day001-v1.5.4/SHA256SUMS.txt)
+[릴리즈 전체 파일](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day001-v1.5.5) · [SHA-256 체크섬](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day001-v1.5.5/SHA256SUMS.txt)
 
 **Mac은 아직 전체 기능의 실기기 검증이 끝나지 않았습니다.** 일부 사용자 진단으로 글자 표시·CLI 탐색·사용량 응답을 확인했으며, 권한·Pet 추적·로그인 자동 실행·실제 자동 업데이트 전체 흐름은 장치 검증 전입니다. 아래 이미지도 모두 Windows 화면입니다. [미검증 목록](docs/MAC-QA.md)을 확인하고 preview 테스트 용도로 사용해주세요.
 
@@ -62,7 +62,9 @@ Day 001 of [daily_odd_builds](https://daily-odd-builds-portal.web.app/) · OS �
 <details>
 <summary>Mac preview 실행과 권한</summary>
 
-ZIP을 전부 푼 뒤 설치형은 `Install.command`, 포터블은 `Start.command`를 실행합니다. 실행 권한 문제라면 해당 폴더의 터미널에서 `sh ./Install.command` 또는 `sh ./Start.command`로 실행할 수 있습니다.
+ZIP을 전부 푼 뒤 설치형은 `Install.command`, 포터블은 `Start.command`를 실행합니다. 실행 권한 문제라면 해당 폴더의 터미널에서 `/bin/sh ./Install.command` 또는 `/bin/sh ./Start.command`로 실행할 수 있습니다.
+
+설치 창에서 진행할 수 없으면 1.5.5 이상 설치 ZIP을 푼 폴더에서 `/bin/sh ./Install.command --terminal`을 실행하세요. 코드 `124`가 나오면 시작 중일 수 있으니 메뉴 막대를 먼저 확인하세요. [시작 로그와 복구 방법](docs/INSTALLATION.md#mac-155-실행과-문제-확인)도 참고할 수 있습니다.
 
 개발자 확인 경고가 나오면 실행을 시도한 뒤 **시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기**에서 해당 파일을 승인할 수 있습니다. [Apple 공식 안내](https://support.apple.com/ko-kr/102445)를 확인하세요. `runModal` 오류가 나거나 1.4.5에서 동의 뒤 아무 설치 결과가 없었다면 1.4.6 이상 설치 ZIP으로 수동 갱신하세요. 정상 설치가 끝나면 터미널에 `Installed at ...`가 표시됩니다. 실행 오류는 `~/Library/Application Support/DailyOddBuilds/CodexUsageMonitorScripts/startup.log`에서 확인할 수 있습니다.
 
@@ -197,6 +199,12 @@ Windows는 실제 계정/Pet 연결 검사와 격리 WPF·설치·업데이트·
 </details>
 
 ## 업데이트 로그
+
+### 1.5.5 · 2026-12-27
+
+- Mac에서 설치 창이 열리지 않을 때 사용할 터미널 설치 방법을 추가했습니다.
+- 모니터의 시작 여부를 확인해 조기 종료와 응답 지연을 구분하고 로그 위치를 알려 줍니다. 다른 폴더의 사본이 실행 중이면 중복 실행을 피하도록 안내합니다.
+- 설치 전 필수 파일과 체크섬을 확인하고 실패 시 이전 설치의 복원을 시도합니다. 로컬 모의 검사와 패키지 검사를 거쳤으며 Mac은 실기기 미검증 preview입니다.
 
 ### 1.5.4 · 2026-11-01
 
@@ -338,7 +346,7 @@ AI 슬롭 같다구요? 으쩌라구요
 
 ## 소스와 라이선스
 
-이 폴더는 **1.5.4 배포 버전의 실행 소스 스냅샷**입니다. 개발 저장소의 Git 이력과 내부 QA 자료는 포함하지 않습니다. 설치·업데이트에는 파일 manifest가 포함된 Release ZIP을 사용하세요.
+이 폴더는 **1.5.5 배포 버전의 실행 소스 스냅샷**입니다. 개발 저장소의 Git 이력과 내부 QA 자료는 포함하지 않습니다. 설치·업데이트에는 파일 manifest가 포함된 Release ZIP을 사용하세요.
 
 코드는 [MIT](LICENSE)입니다. 한국어·중국어·일본어 참고 번역과 영어 원문을 제공합니다. 지피쨩 캐릭터 아트의 출처와 적용 범위는 [ARTWORK.md](docs/ARTWORK.md), 화면 예시의 제작 방식은 [README-MEDIA.md](docs/README-MEDIA.md)를 참고하세요. OpenAI 공식 제품이 아닙니다.
 

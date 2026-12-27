@@ -1,3 +1,3 @@
 #!/bin/sh
 set -eu
-exec "$(dirname -- "$0")/install.command" "$@"
+exec /bin/sh "$(/usr/bin/dirname -- "$0")/install.command" "$@"

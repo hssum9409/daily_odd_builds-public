@@ -10,6 +10,25 @@ macOS preview 설치형은 ZIP을 풀고 최상위 `Install.command`를 실행�
 해당 폴더의 `macos/run.command` / `settings.command`로 실행하며, 로그인 자동 실행은 설정에서 선택하거나 `install.command --startup`으로 선택합니다.
 실제 Mac의 실행 권한·보안 안내·접근성 권한·로그인 동작은 아직 검증하지 않았습니다. `MAC-QA.md`를 먼저 확인하세요.
 
+### Mac 1.5.5 실행과 문제 확인
+
+아래 절차는 1.5.5부터 지원합니다. 이전 버전에서 설치가 중단되었다면 새 설치 ZIP을 별도 폴더에 풀어 사용하세요.
+
+1. ZIP 전체를 푼 뒤 최상위 명령 파일과 `CodexUsageMonitorScripts` 폴더를 나란히 둡니다. 이전에 다른 폴더에서 실행한 모니터가 있다면 먼저 메뉴에서 종료합니다.
+2. 설치형은 `Install.command`를 엽니다. 설치 창에서 진행할 수 없다면 압축을 푼 폴더에서 `/bin/sh ./Install.command --terminal`을 실행합니다. 언어 선택 뒤 라이선스 동의와 로그인 자동 실행 여부를 각각 묻습니다. 이 방식도 모니터 본체를 실행할 때는 macOS의 `osascript`와 AppKit을 사용합니다.
+3. 설치 없이 시험하려면 포터블 ZIP의 `Start.command`를 엽니다. 실행 권한이 유지되지 않았다면 같은 폴더에서 `/bin/sh ./Start.command`를 사용합니다. 두 방식 모두 메뉴 막대에서 설정을 열 수 있습니다. Codex나 ChatGPT가 열려 있지 않으면 모니터는 대기합니다.
+4. 어디에서 멈췄는지 직접 확인하려면 기존 모니터를 종료한 뒤, 포터블은 `/bin/sh ./Start.command --foreground --settings`로 시작합니다. 설치형은 아래 명령을 사용합니다.
+
+```sh
+/bin/sh "$HOME/Library/Application Support/DailyOddBuilds/CodexUsageMonitorScripts/app/macos/run.command" --foreground --settings
+```
+
+백그라운드 실행은 첫 화면 처리나 실행 중인 같은 사본에 요청 전달이 확인되면 끝납니다. 성공해도 계정 조회까지 끝났다는 뜻은 아닙니다. 시작 중 종료된 경우 터미널에 종료 코드와 `startup.log` 위치가 표시됩니다. 직전 로그 한 개는 `startup.previous.log`로 남습니다. 설정 폴더에 쓰지 못하거나 설치 창이 열리기 전 발생한 오류는 터미널에서 확인하세요.
+
+시작 확인이 지연되면 코드 `124`와 함께 프로세스가 계속 시작 중일 수 있다고 알립니다. 메뉴 막대를 먼저 확인하고, 설치기가 `Files preserved in …`을 출력하면 해당 복구 폴더를 보존하세요. 기존 설치가 있었다면 그 안의 `backup`에 이전 앱이 있습니다. 설치 중 다른 오류로 종료되면 이전 앱과 설치기가 변경한 설정·로그인 등록의 복원을 시도합니다. 다른 설치가 사용 중일 수 있는 `.install-lock` 폴더는 임의로 삭제하지 마세요.
+
+### 이전 Mac 버전
+
 1.4.4 이하 Mac 버전에서 `choice.runModal is not a function` 오류가 발생하거나 1.4.5에서 동의 뒤 설치가 조용히 끝났다면 1.4.6 이상 설치 ZIP을 전체 압축 해제한 뒤 `Install.command`로 수동 갱신하세요. 1.4.4 이하 Mac 업데이터에도 JXA 호출 오류가 있으므로 자동 갱신에 의존하지 마세요. 개발자 확인 경고는 실행 시도 뒤 시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기에서 해당 파일을 승인할 수 있습니다. [Apple 안내](https://support.apple.com/ko-kr/102445)를 참고하세요.
 
 설치가 끝나면 터미널에 `Installed at ...`가 출력됩니다. 1.4.6부터는 취소·설치 진행·잘못된 설치 응답도 표시합니다. 백그라운드 모니터가 보이지 않으면 아래 명령으로 최근 실행 오류를 확인할 수 있습니다. 사용자 지정 프로필을 사용했다면 그 폴더의 `startup.log`를 확인하세요. 로그에는 로컬 경로 등 진단 정보가 들어갈 수 있으므로 공개 전에 확인하세요.

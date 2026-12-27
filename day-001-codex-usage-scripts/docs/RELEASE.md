@@ -1,6 +1,13 @@
-# Codex Usage Monitor Scripts 1.5.4 — 배포 안내
+# Codex Usage Monitor Scripts 1.5.5 — 배포 안내
 
-모든 배포물은 OS 내장 런타임으로 실행되는 스크립트입니다. 1.5.4는 Windows 창 부착 모드에서 Codex와의 소유자 관계를 제거합니다. 기존 공개 ZIP은 교체하지 않고 새 버전으로 제공합니다. Mac은 **전체 기능 실기기 미검증 preview**를 유지합니다.
+모든 배포물은 OS 내장 런타임으로 실행되는 스크립트입니다. 1.5.5에서 Mac 설치와 실행 확인을 개선했습니다. Mac은 **실기기 미검증 preview**입니다.
+
+## 1.5.5 변경 사항
+
+- Mac 설치 창이 열리지 않을 때는 새 설치 ZIP을 모두 푼 폴더에서 `/bin/sh ./Install.command --terminal`로 언어, 라이선스 동의와 로그인 시 실행 여부를 선택할 수 있습니다.
+- 백그라운드 실행 시 모니터가 첫 화면 처리를 마치거나 같은 사본에 요청을 전달했는지 확인합니다. 시작 직후 종료되면 종료 코드와 `startup.log` 위치를 표시합니다. 코드 `124`라면 시작이 늦어질 수 있으니 메뉴 막대를 먼저 확인하세요.
+- 설치 전 필수 파일과 체크섬을 검사합니다. 설치 실패 시 기존 앱과 설정, 로그인 등록의 복원을 시도합니다. 시작 여부를 판단할 수 없으면 복구 파일을 보존하고 위치를 안내합니다.
+- Windows와 Mac의 설치형·포터블·자동 업데이트 ZIP을 함께 제공합니다. 검증 범위는 로컬 셸과 모의 프로세스, 공통 로직, 배포 파일 검사입니다. 실제 Mac의 설치 창, 메뉴 막대, 로그인 시 실행 및 이번 버전의 Windows 화면 동작은 확인하지 못했습니다.
 
 ## 1.5.4 변경 사항
 
@@ -136,10 +143,10 @@ Windows 포터블의 실행용 CMD 창을 자동으로 닫고, 모니터는 콘�
 
 | 플랫폼 / 방식 | 다운로드 | 실행 |
 | --- | --- | --- |
-| Windows 설치형 · 권장 | `CodexUsageMonitorScripts-1.5.4-windows-installer.zip` | 전체 압축 해제 → `Install.cmd` |
-| Windows 포터블 | `CodexUsageMonitorScripts-1.5.4-windows-portable.zip` | 전체 압축 해제 → `Start.cmd` |
-| macOS 설치형 · preview | `CodexUsageMonitorScripts-1.5.4-macos-installer-preview.zip` | 전체 압축 해제 → `Install.command` |
-| macOS 포터블 · preview | `CodexUsageMonitorScripts-1.5.4-macos-portable-preview.zip` | 전체 압축 해제 → `Start.command` |
+| Windows 설치형 · 권장 | `CodexUsageMonitorScripts-1.5.5-windows-installer.zip` | 전체 압축 해제 → `Install.cmd` |
+| Windows 포터블 | `CodexUsageMonitorScripts-1.5.5-windows-portable.zip` | 전체 압축 해제 → `Start.cmd` |
+| macOS 설치형 · preview | `CodexUsageMonitorScripts-1.5.5-macos-installer-preview.zip` | 전체 압축 해제 → `Install.command` |
+| macOS 포터블 · preview | `CodexUsageMonitorScripts-1.5.5-macos-portable-preview.zip` | 전체 압축 해제 → `Start.command` |
 
 설치형은 Windows `%LOCALAPPDATA%/Programs/CodexUsageMonitorScripts`, Mac `~/Library/Application Support/DailyOddBuilds/CodexUsageMonitorScripts/app`에 복사됩니다. 설치 후 다운로드 ZIP과 원본 폴더를 삭제해도 됩니다. 포터블은 실행 폴더를 유지해야 합니다. 원본 ZIP은 삭제해도 됩니다. 관리자 권한이나 Python/Node 설치는 필요 없습니다.
 

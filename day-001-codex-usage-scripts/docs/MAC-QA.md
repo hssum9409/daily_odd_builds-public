@@ -1,3 +1,26 @@
+## 2026-12-27 Mac 1.5.5 호환성 검사
+
+이번에 보고된 Mac의 오류 로그가 없어 한 가지 원인으로 확정할 수 없다. [실행·복구 방법](INSTALLATION.md#mac-155-실행과-문제-확인)을 참고한다.
+
+Windows의 격리된 셸 검사에서 기존 실행기는 모니터 대역이 즉시 코드 17로 종료해도 성공(0)을 반환했다. 기존 설치기는 `macos/run.command`가 빠진 파일 목록도 통과시켰다. 이 두 경로를 수정하고 앱의 첫 이벤트 처리와 기존 인스턴스에 대한 명령 전달을 구분한다. [Apple의 stop(_:) 설명](https://developer.apple.com/documentation/appkit/nsapplication/stop%28_%3A%29)에 따라 타이머에서 종료할 때 이벤트를 보내고 이벤트 루프가 끝날 때 잠금을 반납한다.
+
+### 로컬에서 반복할 검사
+
+제품 폴더에서 `python tools/build_release.py` 뒤에 `python tools/qualify_release.py --scope headless`를 실행한다. 이 검사는 GitHub에 게시하거나 실제 Mac을 조작하지 않는다.
+
+| 검사 | 확인 범위 |
+| --- | --- |
+| `tests/release.py` | ZIP 3종의 공통 본체, SHA-256, 대소문자 중복, 명령 파일의 실행 권한·첫 줄·LF·셸 구문 |
+| `tests/mac_setup.py`, `tests/mac_portable_background.py` | 모의 설치 창과 터미널 선택·취소, 시작 직후 종료, 시간 초과, 대기, 포그라운드, 로그 순환 |
+| `tests/mac_install.py`, `tests/mac_manifest.py`, `tests/mac_transaction.py` | 임시 HOME에서 설치·갱신·제거, 파일 누락·변조, 등록·저장·실행 실패 시 복원, 지연 시 백업 보존과 재설치 |
+| `tests/mac_launch.test.js`, `tests/mac_updates.test.js` | 모의 JXA 환경의 첫 렌더링, 재시도·종료·잠금, 다른 사본 보호, UTF-8 분할 수신, 업데이트 실패·복원 |
+
+### 실제 Mac에서 우선 확인할 사항
+
+- Intel과 Apple Silicon에서 Finder로 ZIP을 풀고 `Install.command`와 `Start.command`를 각각 확인한다. 차단 메시지, 실행 비트, 설치 대화상자와 `--terminal` 선택을 구분한다. 보안 설정을 일괄 변경하지 않는다.
+- 데스크톱 앱이 없는 상태와 이미 열린 상태에서 각각 시작한다. 메뉴가 열린 뒤 Codex/ChatGPT를 열거나 닫고 사용량·설정창을 확인한다. 모니터를 종료한 뒤 즉시 재실행하고 다른 사본은 동시에 시작되지 않는지 확인한다.
+- 접근성 권한 유무에 따른 독립 표시와 Pet 위치, 잠자기와 화면 변경, 로그인 직후 자동 시작, 실제 설치형·포터블 갱신과 복원은 장치 검증이 남아 있다. Node 모의 실행은 ObjC 브리지, 실제 동작 시간, 계정·네트워크 검증을 대신할 수 없다.
+
 ## 2026-10-21 파일 목록 줄바꿈 회귀 검사
 
 공개 1.4.11의 Mac ZIP 3개에는 파일 목록 CRLF 생성 오류가 없었다. 다만 목록만 CRLF로 바꾸면 원본 설치기가 신규 설치·갱신에서 `Unsafe manifest`로 실패했다. 1.4.12 설치기는 잠금 폴더의 정규화 사본을 검증·필수 파일 확인·복사에 함께 사용한다. 원본 파일 목록은 그대로 보존한다.

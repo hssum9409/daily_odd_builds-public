@@ -18,6 +18,32 @@ var nextUpdateStatus=0;
 var nextLogicAt=0,lastPointerState=false;
 var feedValidated=false, feedError=null, feedHttpStatus=0, feedReason='inactive', layoutFallback=false, lastFeedDiagnostic='';
 var feedRecoveryPending=false;
+var launchDir = '', monitorReady = false, heartbeatAt = 0, reportedFailures = {};
+var startupFailures = 0, startupFailureLimit = 4, axTimeoutSet = false;
+function isNil(value) {
+    return value === null || value === undefined || (typeof value.isNil === 'function' && value.isNil());
+}
+function warnOnce(stage, error) {
+    if (reportedFailures[stage]) return;
+    reportedFailures[stage] = true;
+    // 임의 예외 메시지에는 계정 응답·파일 내용이 들어갈 수 있다.
+    var line = error && Number(error.line);
+    console.log('[Codex Usage Monitor] ' + stage + ' failed' + (line > 0 ? ' (line ' + line + ')' : ''));
+}
+function acknowledgeLaunch(status) {
+    if (!launchDir) return;
+    var dir = launchDir; launchDir = '';
+    // 셸이 시간 초과로 떠났다면 새 폴더를 만들거나 이전 실행에 응답하지 않는다.
+    if ($.NSFileManager.defaultManager.fileExistsAtPath($(dir)) &&
+        !$(status + '\n').writeToFileAtomicallyEncodingError($(dir + '/result'), true, $.NSUTF8StringEncoding, $())) {
+        warnOnce('startup confirmation');
+    }
+}
+function writeInstance(ready) {
+    writeJSON(home + '/instance.json', {id: instanceId, heartbeat: now(), pid: Number($.NSProcessInfo.processInfo.processIdentifier),
+        root: root, version: defaults.version, ready: ready});
+    heartbeatAt = now() + 5;
+}
 function startUpdate(force) {
     if(!alive || (updateTask && updateTask.running))return;
     var cache=readJSON(home+'/updates.json')||{};
@@ -28,10 +54,14 @@ function startUpdate(force) {
 function stopUpdateCheck(){var state=readJSON(home+'/updates.json')||{};if(updateTask && updateTask.running && ['applying','installed'].indexOf(state.status)<0)updateTask.terminate;}
 function now() { return Date.now() / 1000; }
 function unwrap(v) { return ObjC.unwrap(v); }
-function textFile(path) { var v = $.NSString.stringWithContentsOfFileEncodingError($(path), $.NSUTF8StringEncoding, null); return v ? unwrap(v) : ''; }
+function textFile(path) {
+    var v = $.NSString.stringWithContentsOfFileEncodingError($(path), $.NSUTF8StringEncoding, $());
+    var text = isNil(v) ? '' : unwrap(v);
+    return typeof text === 'string' ? text.replace(/^\uFEFF/, '') : '';
+}
 function readJSON(path) { try { return JSON.parse(textFile(path)); } catch (_) { return null; } }
 function writeJSON(path, value) {
-    if (!$(JSON.stringify(value, null, 2)).writeToFileAtomicallyEncodingError($(path), true, $.NSUTF8StringEncoding, null)) throw new Error('Cannot save settings');
+    if (!$(JSON.stringify(value, null, 2)).writeToFileAtomicallyEncodingError($(path), true, $.NSUTF8StringEncoding, $())) throw new Error('Cannot save monitor state');
 }
 function saveFeedCache() {
     try { writeJSON(home+'/feed-cache.json',{version:1,checkedAt:lastFeed,etag:feedETag,announcement:announcement}); }
@@ -49,22 +79,26 @@ function writeFeedDiagnostic() {
         lastFeedDiagnostic=signature;state.recordedAt=now();writeJSON(home+'/feed-diagnostic.json',state);
     } catch (_) { /* 계정 응답·토큰·원문은 기록하지 않는다. */ }
 }
-function queueCommand(command) {
+function queueCommand(command, owner) {
     var id = unwrap($.NSUUID.UUID.UUIDString);
-    writeJSON(home + '/commands/' + id + '.json', {id: id, command: command, at: now()});
+    writeJSON(home + '/commands/' + id + '.json', {id: id, target: owner.id, command: command, at: now()});
 }
 function instanceAlive(record) {
     if (!record || !Number.isInteger(Number(record.pid)) || Number(record.pid) <= 0) return false;
     // 오래된 heartbeat만으로 실행 중인 창의 lock을 깨거나 파일을 교체하지 않는다.
-    var output = $.NSPipe.pipe, probe = task('/bin/ps', ['-p', String(record.pid), '-o', 'command='], output);
-    probe.waitUntilExit;
+    var output = $.NSPipe.pipe, probe = task('/bin/ps', ['-ww', '-p', String(record.pid), '-o', 'command='], output);
     var bytes = output.fileHandleForReading.readDataToEndOfFile;
+    probe.waitUntilExit;
     var command = unwrap($.NSString.alloc.initWithDataEncoding(bytes, $.NSUTF8StringEncoding)) || '';
-    return Number(probe.terminationStatus) === 0 && command.indexOf((record.root || root) + '/macos/Monitor.js') >= 0;
+    var status = Number(probe.terminationStatus);
+    if (status === 1 && !command.trim()) return false;
+    if (status !== 0 || !command.trim()) throw new Error('Cannot verify the running monitor. Retry later.');
+    var expected = (record.root || root) + '/macos/Monitor.js', index = command.indexOf(expected);
+    return index >= 0 && (index === 0 || /\s/.test(command[index - 1])) && /^(?:\s|$)/.test(command.slice(index + expected.length));
 }
 function t(key) { return words[key] || key; }
 function nsArray(v) { return $(v); }
-function nullFile() { return $.NSFileHandle.fileHandleForWritingAtPath('/dev/null'); }
+function nullFile() { return $.NSFileHandle.fileHandleForWritingAtPath($('/dev/null')); }
 function task(path, args, output) {
     var p = $.NSTask.alloc.init;
     p.launchPath = $(path); p.arguments = nsArray(args);
@@ -166,16 +200,34 @@ function startRPC() {
     var input = $.NSPipe.pipe, output = $.NSPipe.pipe, p = $.NSTask.alloc.init;
     p.launchPath = $(findCodex()); p.arguments = nsArray(['app-server', '--listen', 'stdio://']); p.standardInput = input; p.standardOutput = output; p.standardError = nullFile();
     rpc = {process: p, writer: input.fileHandleForWriting, reader: output.fileHandleForReading, partial: '', waiting: null, id: 0, ready: false};
-    $.NSNotificationCenter.defaultCenter.addObserverSelectorNameObject(delegate, 'rpcRead:', $.NSFileHandleReadCompletionNotification, rpc.reader);
-    p.launch; rpc.reader.readInBackgroundAndNotify;
-    rpcSend('initialize', {clientInfo: {name: 'codex_usage_scripts', title: 'Codex Usage Monitor Scripts', version: defaults.version}});
+    try {
+        $.NSNotificationCenter.defaultCenter.addObserverSelectorNameObject(delegate, 'rpcRead:', $.NSFileHandleReadCompletionNotification, rpc.reader);
+        p.launch; rpc.reader.readInBackgroundAndNotify;
+        rpcSend('initialize', {clientInfo: {name: 'codex_usage_scripts', title: 'Codex Usage Monitor Scripts', version: defaults.version}});
+    } catch (error) {
+        // 실행 실패 직전 만든 객체가 다음 타이머의 재시도를 막지 않도록 한다.
+        stopRPC(); throw error;
+    }
 }
 function rpcRead(notification) {
     if (!rpc) return;
     try {
         var bytes = notification.userInfo.objectForKey('NSFileHandleNotificationDataItem');
-        if (!bytes || Number(bytes.length) === 0) { stopRPC(); nextUsage = now() + 10; return; }
-        rpc.partial += unwrap($.NSString.alloc.initWithDataEncoding(bytes, $.NSUTF8StringEncoding)) || '';
+        if (isNil(bytes) || Number(bytes.length) === 0) {
+            lastError = 'connection'; stopRPC(); nextUsage = now() + 10;
+            if (once && !onceResult) onceResult = {error: 'connection'};
+            return;
+        }
+        // 파이프가 UTF-8 문자 중간에서 끊겨도 해당 청크를 버리지 않는다.
+        if (rpc.pendingBytes) { rpc.pendingBytes.appendData(bytes); bytes = rpc.pendingBytes; }
+        if (Number(bytes.length) > 2097152) throw new Error('response size');
+        var decoded = $.NSString.alloc.initWithDataEncoding(bytes, $.NSUTF8StringEncoding);
+        if (isNil(decoded)) {
+            if (!rpc.pendingBytes) rpc.pendingBytes = bytes.mutableCopy;
+            rpc.reader.readInBackgroundAndNotify; return;
+        }
+        rpc.pendingBytes = null;
+        rpc.partial += unwrap(decoded);
         if (rpc.partial.length > 2097152) throw new Error('response size');
         var lines = rpc.partial.split('\n'); rpc.partial = lines.pop();
         for (var i = 0; i < lines.length; i++) {
@@ -193,7 +245,8 @@ function rpcRead(notification) {
                 if (!account || account.type === 'apiKey') throw new Error('ChatGPT sign-in required');
                 rpc.ready = true; rpcSend('account/rateLimits/read'); nextUsage = now() + settings.pollSeconds;
             } else {
-                data = response.result || {}; lastData = now(); lastError = null; if (settingsSync) settingsSync();
+                data = response.result || {}; lastData = now(); lastError = null;
+                if (settingsSync) { try { settingsSync(); } catch (error) { warnOnce('settings refresh', error); } }
                 if (core.creditEvent(creditState, data, settings.creditStep) && settings.creditNotice && settings.placement !== 'hidden') { creditVisible = true; play('credit'); }
                 if (once) onceResult = {version: defaults.version, lines: core.render(data, settings, now(), words).lines, planPro: core.pro(data), source: 'account/rateLimits/read'};
             }
@@ -232,7 +285,7 @@ function finishFeed() {
     }
     nextFeed = now() + feedDelay;
     if(feedError==='body-missing'){nextFeed=feedRecoveryPending?now()+60:0;feedRecoveryPending=true;}
-    ['feed.headers', 'feed.response'].forEach(function (f) { $.NSFileManager.defaultManager.removeItemAtPathError($(home + '/' + f), null); });
+    ['feed.headers', 'feed.response'].forEach(function (f) { $.NSFileManager.defaultManager.removeItemAtPathError($(home + '/' + f), $()); });
 }
 function desktopApps() {
     var out = [], apps = $.NSWorkspace.sharedWorkspace.runningApplications;
@@ -247,34 +300,60 @@ function axAttribute(element, name) {
     var value = Ref();
     return Number($.AXUIElementCopyAttributeValue(element, $(name), value)) === 0 ? value[0] : null;
 }
+function axPair(value, type) {
+    if (isNil(value)) return null;
+    // AXValueGetValue는 void *로 구조체를 복사한다. 대상인 64비트 Mac의
+    // CGPoint와 CGSize는 각각 CGFloat(double) 두 개다. Ref()의 단일 슬롯에 쓰지 않는다.
+    var pair = new Float64Array(2), bytes = new Uint8Array(pair.buffer);
+    var storage = $.NSMutableData.dataWithLength(bytes.length), output = storage.mutableBytes;
+    if (!output || !$.AXValueGetValue(value, type, output)) return null;
+    for (var i = 0; i < bytes.length; i++) {
+        var byte = output[i];
+        if (!Number.isInteger(byte) || byte < 0 || byte > 255) return null;
+        bytes[i] = byte;
+    }
+    return Number.isFinite(pair[0]) && Number.isFinite(pair[1]) ? pair : null;
+}
 function axRect(element) {
-    var p = axAttribute(element, 'AXPosition'), s = axAttribute(element, 'AXSize'), point = Ref(), size = Ref();
-    if (!p || !s || !$.AXValueGetValue(p, 1, point) || !$.AXValueGetValue(s, 2, size)) return null;
-    return {x: Number(point[0].x), y: Number(point[0].y), w: Number(size[0].width), h: Number(size[0].height)};
+    var point = axPair(axAttribute(element, 'AXPosition'), 1);
+    if (!point) return null;
+    var size = axPair(axAttribute(element, 'AXSize'), 2);
+    if (!size || size[0] <= 0 || size[1] <= 0) return null;
+    return {x: point[0], y: point[1], w: size[0], h: size[1]};
 }
 function scanPet(apps) {
     pet = null; blockers = [];
-    if (!$.AXIsProcessTrusted()) return;
     try {
-        for (var i = 0; i < apps.length; i++) {
+        if (!$.AXIsProcessTrusted()) return;
+        // 앱 객체의 제한은 하위 창에 상속되지 않는다. 이 프로세스의 AX 요청에만 적용한다.
+        if (!axTimeoutSet && typeof $.AXUIElementSetMessagingTimeout === 'function' &&
+            typeof $.AXUIElementCreateSystemWide === 'function') {
+            var system = $.AXUIElementCreateSystemWide();
+            if (!isNil(system)) axTimeoutSet = Number($.AXUIElementSetMessagingTimeout(system, 0.2)) === 0;
+        }
+        var deadline = now() + 0.25;
+        for (var i = 0; i < apps.length && now() < deadline; i++) {
             var element = $.AXUIElementCreateApplication(Number(apps[i].processIdentifier));
+            if (isNil(element)) continue;
+            if (!axTimeoutSet && typeof $.AXUIElementSetMessagingTimeout === 'function') $.AXUIElementSetMessagingTimeout(element, 0.2);
             var windows = axAttribute(element, 'AXWindows'); if (!windows) continue;
-            for (var w = 0; w < Number(windows.count); w++) {
+            for (var w = 0; w < Number(windows.count) && now() < deadline; w++) {
                 var window = windows.objectAtIndex(w), frame = axRect(window);
                 if (!frame || frame.w > 1100 || frame.h > 850) continue;
                 var queue = [window], chrome = [], mascot = null, budget = 140;
-                while (queue.length && budget-- > 0) {
-                    var e = queue.shift(), role = unwrap(axAttribute(e, 'AXRole')) || '', rect = axRect(e);
+                while (queue.length && budget-- > 0 && now() < deadline) {
+                    var e = queue.shift(), rawRole = axAttribute(e, 'AXRole'), role = isNil(rawRole) ? '' : unwrap(rawRole);
+                    var rect = /^(AXImage|AXButton|AXGroup|AXRow)$/.test(role) ? axRect(e) : null;
                     if (rect && role === 'AXImage' && rect.w >= 30 && rect.w <= 350 && rect.h >= 40 && rect.h <= 350) mascot = rect;
                     if (rect && /^(AXButton|AXGroup|AXRow)$/.test(role) && rect.w > 30 && rect.w < 1000 && rect.h > 10 && rect.h <= 160) chrome.push(rect);
                     var children = axAttribute(e, 'AXChildren');
-                    if (children) for (var c = 0; c < Number(children.count); c++) queue.push(children.objectAtIndex(c));
+                    if (children) for (var c = 0; c < Number(children.count) && queue.length < budget; c++) queue.push(children.objectAtIndex(c));
                 }
-                if (mascot) { pet = mascot; blockers = chrome; return; }
+                if (mascot) { scanFailures = 0; pet = mascot; blockers = chrome; return; }
             }
         }
         scanFailures = 0;
-    } catch (_) { scanFailures++; pet = null; }
+    } catch (error) { scanFailures++; pet = null; warnOnce('accessibility scan', error); }
 }
 function color(hex, alpha) {
     return $.NSColor.colorWithCalibratedRedGreenBlueAlpha(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255, alpha === undefined ? 1 : alpha);
@@ -282,7 +361,8 @@ function color(hex, alpha) {
 function label(value, rect, size, tint, bold) {
     var v = $.NSTextField.alloc.initWithFrame(rect);
     v.stringValue = $(value); v.editable = false; v.selectable = false; v.bezeled = false; v.drawsBackground = false;
-    v.font = bold ? $.NSFont.boldSystemFontOfSize(size) : ($.NSFont.fontWithNameSize($(settings.language === 'ko' ? 'Apple SD Gothic Neo' : settings.language === 'ja' ? 'Hiragino Sans' : settings.language === 'zh' ? 'PingFang SC' : 'Helvetica Neue'),size) || $.NSFont.systemFontOfSize(size)); v.textColor = tint || $.NSColor.labelColor;
+    var font = bold ? $.NSFont.boldSystemFontOfSize(size) : $.NSFont.fontWithNameSize($(settings.language === 'ko' ? 'Apple SD Gothic Neo' : settings.language === 'ja' ? 'Hiragino Sans' : settings.language === 'zh' ? 'PingFang SC' : 'Helvetica Neue'),size);
+    v.font = isNil(font) ? $.NSFont.systemFontOfSize(size) : font; v.textColor = tint || $.NSColor.labelColor;
     v.cell.wraps = true; v.cell.usesSingleLineMode = false;
     return v;
 }
@@ -293,7 +373,10 @@ function button(value, rect, callback, checkbox) {
     b.tag = ++actionId; actions[actionId] = callback; b.target = delegate; b.action = 'action:';
     return b;
 }
-function play(kind) { if (settings.placement !== 'hidden' && ((kind === 'reset' && settings.resetSound) || (kind === 'credit' && settings.creditSound))) $.NSSound.beep; }
+function play(kind) {
+    if (settings.placement === 'hidden' || !(kind === 'reset' ? settings.resetSound : settings.creditSound)) return;
+    try { $.NSBeep(); } catch (error) { warnOnce('notification sound', error); }
+}
 function openLink(url) { $.NSWorkspace.sharedWorkspace.openURL($.NSURL.URLWithString($(url))); }
 function createCard(kind) {
     var p = $.NSPanel.alloc.initWithContentRectStyleMaskBackingDefer($.NSMakeRect(80, 80, 350, 90), $.NSWindowStyleMaskBorderless | $.NSWindowStyleMaskNonactivatingPanel, $.NSBackingStoreBuffered, false);
@@ -333,7 +416,7 @@ function applyTitleStyle(row, text, kind) {
     }
 }
 function displayCard(card, lines, visible) {
-    if (!visible) { card.window.orderOut(null); return; }
+    if (!visible) { card.window.orderOut($()); return; }
     card.lastLines = lines;
     var contentKey = lines.join('\n') + JSON.stringify(settings.styles[card.kind]) + card.forceWidth + settings.language;
     if (contentKey !== card.text) {
@@ -374,7 +457,9 @@ function displayCard(card, lines, visible) {
     card.window.orderFrontRegardless;
 }
 function screens() {
-    var list = $.NSScreen.screens, result = [], primaryTop = Number(list.objectAtIndex(0).frame.size.height);
+    var list = $.NSScreen.screens, result = [];
+    if (isNil(list) || !Number(list.count)) return result;
+    var primaryTop = Number(list.objectAtIndex(0).frame.size.height);
     for (var i = 0; i < Number(list.count); i++) { var r = list.objectAtIndex(i).visibleFrame; result.push({x: Number(r.origin.x), y: primaryTop - Number(r.origin.y) - Number(r.size.height), w: Number(r.size.width), h: Number(r.size.height), primaryTop: primaryTop}); }
     return result;
 }
@@ -387,8 +472,10 @@ function moveCard(card, x, y, animate, screen) {
     if (card.x !== null && Math.abs(card.x - x) < 0.5 && Math.abs(card.y - y) < 0.5) return;
     var frame = $.NSMakeRect(x, screen.primaryTop - y - card.height, card.width, card.height);
     if (animate) {
-        $.NSAnimationContext.beginGrouping;$.NSAnimationContext.currentContext.duration=settings.motionMs/1000;
-        card.window.animator.setFrameDisplay(frame,true);$.NSAnimationContext.endGrouping;
+        $.NSAnimationContext.beginGrouping;
+        try { $.NSAnimationContext.currentContext.duration=settings.motionMs/1000; card.window.animator.setFrameDisplay(frame,true); }
+        catch (error) { warnOnce('panel animation', error); card.window.setFrameDisplay(frame,true); }
+        finally { $.NSAnimationContext.endGrouping; }
     } else card.window.setFrameDisplay(frame,true);
     card.x = x; card.y = y;
 }
@@ -432,7 +519,9 @@ function render(force) {
     if (!cards.main) return;
     mode = core.lifecycle(settings, alive, !!pet, now(), life);
     var show = ['idle', 'hidden', 'waiting'].indexOf(mode) < 0, view = core.render(data, settings, now(), words), lines = lastData ? view.lines : [lastError ? t('error') : t('connecting')];
-    var globalMouse = $.NSEvent.mouseLocation, primary = screens()[0], mx = Number(globalMouse.x), my = primary.primaryTop - Number(globalMouse.y), pressed = (Number($.NSEvent.pressedMouseButtons) & 1) !== 0;
+    var primary = screens()[0];
+    if (!primary) return; // 잠자기나 디스플레이 전환 중에는 다음 tick에서 다시 배치한다.
+    var globalMouse = $.NSEvent.mouseLocation, mx = Number(globalMouse.x), my = primary.primaryTop - Number(globalMouse.y), pressed = (Number($.NSEvent.pressedMouseButtons) & 1) !== 0;
     if (pressed && pet && mx >= pet.x && mx <= pet.x + pet.w && my >= pet.y && my <= pet.y + pet.h) petDragging = true;
     if (!pressed && petDragging) { petDragging = false; scanAt = 0; }
     if (petDragging && (mode === 'above' || mode === 'below')) show = false;
@@ -463,13 +552,15 @@ function render(force) {
     Object.keys(cards).forEach(function(k){var c=cards[k];if(c.window.visible && c.forceWidth!==sharedWidth){c.forceWidth=sharedWidth;displayCard(c,c.lastLines,true);}});
     if (show) placeCards();
     writeFeedDiagnostic();
-    var mouse = $.NSEvent.mouseLocation, screen = screens()[0], pos = {x: Number(mouse.x), y: screen.primaryTop - Number(mouse.y)};
+    var mouse = $.NSEvent.mouseLocation, screen = primary, pos = {x: Number(mouse.x), y: screen.primaryTop - Number(mouse.y)};
     Object.keys(cards).forEach(function (k) { var c = cards[k], hover = c.window.visible && pos.x >= c.x && pos.x <= c.x + c.width && pos.y >= c.y && pos.y <= c.y + c.height; c.close.hidden = !hover; c.more.hidden = !hover; });
     var overTickets = show && lastData && (settings.tickets || settings.expiry) && pos.x >= cards.main.x && pos.x <= cards.main.x + cards.main.width && pos.y >= cards.main.y + 34 && pos.y <= cards.main.y + 59;
     if (tooltip && !tooltip.shown) tooltip = null;
     if (overTickets) showTickets(view);
     else if (tooltip) {
-        var tf = tooltip.contentViewController.view.window.frame;
+        var tooltipWindow = tooltip.contentViewController.view.window;
+        if (isNil(tooltipWindow)) { tooltip = null; return; }
+        var tf = tooltipWindow.frame;
         var tx = Number(tf.origin.x), ty = screen.primaryTop - Number(tf.origin.y) - Number(tf.size.height);
         if (pos.x < tx || pos.x > tx + Number(tf.size.width) || pos.y < ty || pos.y > ty + Number(tf.size.height)) { tooltip.close; tooltip = null; }
     }
@@ -497,16 +588,36 @@ function showTickets(view) {
     tooltip.showRelativeToRectOfViewPreferredEdge($.NSMakeRect(0, 0, cards.main.width, cards.main.height), cards.main.view, edge);
 }
 function toggle() { settings.placement = settings.placement === 'hidden' ? settings.attachedPlacement : 'hidden'; saveSettings(); render(true); }
+function startupPath() {
+    return unwrap($.NSHomeDirectory()) + '/Library/LaunchAgents/com.dailyoddbuilds.codex-usage-scripts.plist';
+}
+function startupOwner() {
+    var path = $(startupPath()), fm = $.NSFileManager.defaultManager;
+    try {
+        var attributes = fm.attributesOfItemAtPathError(path, $());
+        if (isNil(attributes)) return fm.fileExistsAtPath(path) ? 'other' : 'none';
+        if (unwrap(attributes.objectForKey($.NSFileType)) !== 'NSFileTypeRegular') return 'other';
+        var plist = $.NSDictionary.dictionaryWithContentsOfFile(path);
+        if (isNil(plist)) return 'other';
+        var config = ObjC.deepUnwrap(plist), args = config.ProgramArguments;
+        return config.Label === 'com.dailyoddbuilds.codex-usage-scripts' && Array.isArray(args) &&
+            args[0] === '/usr/bin/osascript' && args[3] === root + '/macos/Monitor.js' ? 'own' : 'other';
+    } catch (error) { warnOnce('startup registration', error); return 'other'; }
+}
 function setStartup(enabled) {
-    var path = unwrap($.NSHomeDirectory()) + '/Library/LaunchAgents/com.dailyoddbuilds.codex-usage-scripts.plist';
+    var path = startupPath(), owner = startupOwner();
+    if (owner === 'other') throw new Error('Startup belongs to another copy or cannot be verified.');
     if (enabled) {
         // JS null은 NSNull 객체다. 사전이 없는 경우에는 ObjC의 nil($())을 전달한다.
         if (!$.NSFileManager.defaultManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError($(unwrap($.NSHomeDirectory()) + '/Library/LaunchAgents'), true, $(), $())) throw new Error('Cannot create LaunchAgents directory');
-        var plist = $({Label: 'com.dailyoddbuilds.codex-usage-scripts', ProgramArguments: ['/usr/bin/osascript', '-l', 'JavaScript', root + '/macos/Monitor.js', '--startup'], WorkingDirectory: root, RunAtLoad: true, ProcessType: 'Interactive'});
+        var plist = $({Label: 'com.dailyoddbuilds.codex-usage-scripts', ProgramArguments: ['/usr/bin/osascript', '-l', 'JavaScript', root + '/macos/Monitor.js', '--startup'],
+            EnvironmentVariables: {CODEX_USAGE_SCRIPTS_ROOT: root, CODEX_USAGE_SCRIPTS_HOME: home},
+            WorkingDirectory: root, RunAtLoad: true, ProcessType: 'Interactive'});
         if (!plist.writeToFileAtomically($(path), true)) throw new Error('Cannot write LaunchAgent');
         // 다음 로그인부터 적용. 현재 실행 중인 프로세스의 이중 실행을 피한다.
     } else {
-        $.NSFileManager.defaultManager.removeItemAtPathError($(path), null);
+        var fm = $.NSFileManager.defaultManager;
+        if (fm.fileExistsAtPath($(path)) && !fm.removeItemAtPathError($(path), $())) throw new Error('Cannot remove LaunchAgent');
     }
 }
 var settingsUI = null;
@@ -523,7 +634,10 @@ function syncOpenSettings() {
 
 function alert(message) { var a = $.NSAlert.alloc.init; a.messageText = $(message); a.runModal; }
 function setupMenu() {
-    statusItem = $.NSStatusBar.systemStatusBar.statusItemWithLength($.NSVariableStatusItemLength); var icon = $.NSImage.alloc.initWithContentsOfFile($(root + '/assets/gp-chan-face.png')); icon.size = $.NSMakeSize(18,18); statusItem.button.image = icon;
+    statusItem = $.NSStatusBar.systemStatusBar.statusItemWithLength($.NSVariableStatusItemLength);
+    var icon = $.NSImage.alloc.initWithContentsOfFile($(root + '/assets/gp-chan-face.png'));
+    if (isNil(icon)) statusItem.button.title = $('Codex');
+    else { icon.size = $.NSMakeSize(18,18); statusItem.button.image = icon; }
     var menu = $.NSMenu.alloc.init;
     [[t('settings'), showSettings], ['Monitor ON/OFF', toggle], [t('refresh'), function () { nextUsage = 0; nextFeed = 0; }], [t('startup_register'), function () { setStartup(true); }], [t('quit'), shutdown]].forEach(function (row) { var item = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent($(row[0]), 'action:', $('')); item.tag = ++actionId; item.target = delegate; actions[actionId] = row[1]; menu.addItem(item); });
     statusItem.menu = menu;
@@ -531,15 +645,33 @@ function setupMenu() {
 }
 function shutdown() {
     if (stopping) return; stopping = true; stopRPC();
-    stopUpdateCheck();
+    try { stopUpdateCheck(); } catch (error) { warnOnce('stop update', error); }
     if (feedTask) { try { if (feedTask.running) feedTask.terminate; } catch (_) { } }
-    if (timer) timer.invalidate;
-    if (mode === 'free') saveSettings();
-    var owned = readJSON(home + '/instance.json'); if (owned && owned.id === instanceId) $.NSFileManager.defaultManager.removeItemAtPathError($(home + '/instance.json'), null);
-    if (instanceLock) { instanceLock.unlock; instanceLock = null; }
-    if (app) app.stop(null);
+    if (timer) { timer.invalidate; timer = null; }
+    if (mode === 'free') { try { saveSettings(); } catch (error) { warnOnce('save settings', error); } }
+    if (app) {
+        app.stop($());
+        // 타이머에서 stop:만 호출하면 다음 사용자 입력 전까지 run이 돌아오지 않을 수 있다.
+        // 실제로 루프가 끝나기 전에는 다른 설치기가 파일을 교체할 수 없도록 한다.
+        try {
+            var wake = $.NSEvent.otherEventWithTypeLocationModifierFlagsTimestampWindowNumberContextSubtypeData1Data2(
+                $.NSEventTypeApplicationDefined || 15, $.NSMakePoint(0, 0), 0, 0, 0, $(), 0, 0, 0);
+            if (!isNil(wake)) app.postEventAtStart(wake, true);
+        } catch (error) { warnOnce('event loop wake', error); }
+    }
+}
+function releaseInstance() {
+    try {
+        var owned = readJSON(home + '/instance.json');
+        if (instanceId && owned && owned.id === instanceId)
+            $.NSFileManager.defaultManager.removeItemAtPathError($(home + '/instance.json'), $());
+    } finally {
+        if (instanceLock) { instanceLock.unlock; instanceLock = null; }
+    }
 }
 function tick() {
+    if (stopping) return;
+    var stage = 'timer';
     try {
         // 빠른 드래그 감지와 파일/프로세스 조회를 분리한다. 대기 주기는 항상 2초다.
         var pressed=(Number($.NSEvent.pressedMouseButtons)&1)!==0;
@@ -549,53 +681,83 @@ function tick() {
             return;
         }
         nextLogicAt=now()+0.25;lastPointerState=pressed;
-        var commandFiles = ObjC.deepUnwrap($.NSFileManager.defaultManager.contentsOfDirectoryAtPathError($(home + '/commands'), null)) || [];
+        stage = 'commands';
+        var commandFiles = ObjC.deepUnwrap($.NSFileManager.defaultManager.contentsOfDirectoryAtPathError($(home + '/commands'), $())) || [];
         var commands = commandFiles.filter(function (f) { return /\.json$/.test(f); }).map(function (f) { return {file: f, value: readJSON(home + '/commands/' + f)}; });
         commands.sort(function (a, b) { return (a.value ? a.value.at : 0) - (b.value ? b.value.at : 0); });
         for (var ci = 0; ci < Math.min(16, commands.length); ci++) {
             var control = commands[ci].value;
-            $.NSFileManager.defaultManager.removeItemAtPathError($(home + '/commands/' + commands[ci].file), null);
-            if (!control || now() - control.at > 60) continue;
+            $.NSFileManager.defaultManager.removeItemAtPathError($(home + '/commands/' + commands[ci].file), $());
+            if (!control || (control.target && control.target !== instanceId) || !Number.isFinite(control.at) || now() - control.at > 60) continue;
             if (control.command === 'stop') { shutdown(); return; }
             if (control.command === 'settings') showSettings();
             if (control.command === 'reopen') { if (settings.placement === 'hidden') showSettings(); else { nextUsage = 0; nextFeed = 0; } }
             if (control.command === 'toggle') toggle();
             if (control.command === 'refresh') { nextUsage = 0; nextFeed = 0; }
         }
+        stage = 'desktop apps';
         var apps = desktopApps(), present = apps.length > 0;
         if (!present && alive) { stopRPC(); stopUpdateCheck(); nextUsage = 0; pet = null; creditState.previous = null; if (feedTask && feedTask.running) feedTask.terminate; feedTask = null; nextFeed = 0; }
         alive = present;
         if (alive) {
-            if(now()>=nextUpdate)startUpdate(false);
+            if(now()>=nextUpdate) {
+                try { startUpdate(false); } catch (error) { nextUpdate = now() + 300; warnOnce('update check', error); }
+            }
             if (now() >= scanAt) { scanPet(apps); scanAt = now() + (scanFailures ? Math.max(2,settings.chromeMs/1000) : settings.chromeMs/1000); }
-            if (!rpc && now() >= nextUsage) { nextUsage = now() + 10; try { startRPC(); } catch (_) { lastError = 'path'; } }
+            if (!rpc && now() >= nextUsage) { nextUsage = now() + 10; try { startRPC(); } catch (error) { lastError = 'path'; warnOnce('Codex CLI launch', error); } }
             if (rpc && rpc.waiting && now() > rpc.waiting.deadline) { lastError = 'timeout'; stopRPC(); nextUsage = now() + 10; }
-            if (rpc && rpc.ready && !rpc.waiting && now() >= nextUsage) { rpcSend('account/rateLimits/read'); nextUsage = now() + settings.pollSeconds; }
-            finishFeed();
-            if (settings.resetNotice && !feedTask && now() >= nextFeed) startFeed();
+            if (rpc && rpc.ready && !rpc.waiting && now() >= nextUsage) {
+                try { rpcSend('account/rateLimits/read'); nextUsage = now() + settings.pollSeconds; }
+                catch (error) { stopRPC(); lastError = 'connection'; nextUsage = now() + 10; warnOnce('RPC write', error); }
+            }
+            try {
+                finishFeed();
+                if (settings.resetNotice && !feedTask && now() >= nextFeed) startFeed();
+            } catch (error) { feedError = 'network'; nextFeed = now() + 60; warnOnce('notice feed', error); }
         }
+        stage = 'render';
         render(false);
+        stage = 'settings refresh';
         syncOpenSettings();
         syncReactionTimer();
-        // 인스턴스 heartbeat에는 PID/시각만 저장하며 계정/토큰은 저장하지 않는다.
-        if (Math.floor(now()) % 5 === 0) writeJSON(home + '/instance.json', {id: instanceId, heartbeat: now(), pid: Number($.NSProcessInfo.processInfo.processIdentifier), root: root, version:defaults.version, ready:true});
-    } catch (_) { /* 일시적인 AX/네트워크 오류로 전체 모니터를 종료하지 않는다. */ }
+        stage = 'heartbeat';
+        if (!monitorReady || now() >= heartbeatAt) writeInstance(true);
+        if (!monitorReady) {
+            monitorReady = true;
+            acknowledgeLaunch(alive ? 'ready' : 'waiting');
+        }
+    } catch (error) {
+        warnOnce(stage, error);
+        // 초기화가 계속 실패하는 프로세스가 다음 실행까지 막지 않게 한다.
+        // 첫 정상 표시 이후의 일시적 오류와 별도로 처리한다.
+        if (!monitorReady && ++startupFailures >= startupFailureLimit) shutdown();
+    }
 }
 function syncReactionTimer() {
     if(!timer)return;
     var interval=core.reactionInterval(settings,alive,(Number($.NSEvent.pressedMouseButtons)&1)!==0)/1000;
-    if(Number(timer.timeInterval)!==interval){timer.invalidate;timer=$.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(interval,delegate,'tick:',null,true);}
+    if(Number(timer.timeInterval)!==interval){
+        var old = timer;
+        timer=$.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(interval,delegate,'tick:',$(),true);
+        old.invalidate;
+    }
 }
 ObjC.registerSubclass({
     name: 'UsageScriptsDelegate', superclass: 'NSObject', methods: {
-        'action:': {types: ['void', ['id']], implementation: function (sender) { var fn = actions[Number(sender.tag)]; if (fn) fn(); }},
+        'action:': {types: ['void', ['id']], implementation: function (sender) {
+            try { var fn = actions[Number(sender.tag)]; if (fn) fn(); }
+            catch (error) {
+                warnOnce('menu action', error);
+                try { alert('Could not complete this action. Check access to the settings folder and try again.'); } catch (_) {}
+            }
+        }},
         'tick:': {types: ['void', ['id']], implementation: function () { tick(); }},
         'rpcRead:': {types: ['void', ['id']], implementation: function (n) { rpcRead(n); }},
         'menuNeedsUpdate:': {types: ['void', ['id']], implementation: function (menu) {
             menu.itemAtIndex(1).title = $(settings.placement === 'hidden' ? t('monitorOn') : t('monitorOff'));
-            menu.itemAtIndex(3).hidden = $.NSFileManager.defaultManager.fileExistsAtPath($(unwrap($.NSHomeDirectory()) + '/Library/LaunchAgents/com.dailyoddbuilds.codex-usage-scripts.plist'));
+            menu.itemAtIndex(3).hidden = startupOwner() !== 'none';
         }},
-        'workspaceChanged:': {types: ['void', ['id']], implementation: function () { scanAt = 0;nextLogicAt=0;tick(); }}
+        'workspaceChanged:': {types: ['void', ['id']], implementation: function () { scanAt = 0;nextLogicAt=0;if (timer) tick(); }}
     }
 });
 function run(argv) {
@@ -608,6 +770,8 @@ function run(argv) {
     eval(textFile(root + '/common/core.js')); core = MonitorCore;
     defaults = readJSON(root + '/defaults.json'); strings = readJSON(root + '/strings.json'); uiSpec = readJSON(root + '/ui.json'); if (!defaults || !strings || !uiSpec) throw new Error('Incomplete script package');
     home = unwrap(env.objectForKey('CODEX_USAGE_SCRIPTS_HOME')) || unwrap($.NSHomeDirectory()) + '/Library/Application Support/DailyOddBuilds/CodexUsageMonitorScripts';
+    var requestedDir = unwrap(env.objectForKey('CODEX_USAGE_SCRIPTS_LAUNCH_DIR')) || '';
+    if (requestedDir.indexOf(home + '/') === 0 && /^\.launch\.[a-zA-Z0-9]+$/.test(requestedDir.slice(home.length + 1))) launchDir = requestedDir;
     // 새 폴더의 attributes는 NSDictionary 또는 nil이어야 한다. JS null을 넘기지 않는다.
     if (!$.NSFileManager.defaultManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError($(home), true, $(), $())) throw new Error('Cannot create profile directory');
     if (!$.NSFileManager.defaultManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError($(home + '/commands'), true, $(), $())) throw new Error('Cannot create commands directory');
@@ -616,33 +780,69 @@ function run(argv) {
     delegate = $.UsageScriptsDelegate.alloc.init; once = argv.indexOf('--once') >= 0;
     if (argv.indexOf('--register-startup') >= 0) { setStartup(true); return 'Startup registered'; }
     if (argv.indexOf('--remove-startup') >= 0) { setStartup(false); return 'Startup removed'; }
-    if (argv.indexOf('--stop') >= 0) {
-        var current = readJSON(home + '/instance.json');
-        if (instanceAlive(current)) {
-            if (current.root && current.root !== root) throw new Error('Stop the monitor running from another folder first');
-            queueCommand('stop');
-        } else if (current) $.NSFileManager.defaultManager.removeItemAtPathError($(home + '/instance.json'), null);
-        return 'Stop requested';
-    }
+    var requestStop = argv.indexOf('--stop') >= 0;
     if (once) {
-        startedAt = now(); startRPC();
-        while (!onceResult && now() - startedAt < 65) { $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.1)); if (rpc && rpc.waiting && now() > rpc.waiting.deadline) { onceResult = {error: 'timeout'}; } }
-        stopRPC(); if (!onceResult || onceResult.error) throw new Error(t('error')); return JSON.stringify(onceResult, null, 2);
+        startedAt = now();
+        try {
+            startRPC();
+            while (!onceResult && now() - startedAt < 65) { $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.1)); if (rpc && rpc.waiting && now() > rpc.waiting.deadline) { onceResult = {error: 'timeout'}; } }
+            if (!onceResult || onceResult.error) throw new Error(t('error'));
+            return JSON.stringify(onceResult, null, 2);
+        } finally { stopRPC(); }
     }
-    var previous = readJSON(home + '/instance.json');
     instanceLock = $.NSDistributedLock.lockWithPath($(home + '/instance.lock'));
+    if (isNil(instanceLock)) throw new Error('Cannot create monitor lock. Check the profile folder.');
     if (!instanceLock.tryLock) {
-        var lockDate = instanceLock.lockDate, lockAge = lockDate ? -Number(lockDate.timeIntervalSinceNow) : 0;
-        if (instanceAlive(previous) || lockAge < 15) { queueCommand(argv.indexOf('--settings') >= 0 ? 'settings' : argv.indexOf('--reopen') >= 0 ? 'reopen' : 'refresh'); return 'Already running'; }
-        instanceLock.breakLock; if (!instanceLock.tryLock) throw new Error('Another monitor is starting');
+        var lockDate = instanceLock.lockDate, lockAge = isNil(lockDate) ? 0 : -Number(lockDate.timeIntervalSinceNow);
+        var previous = readJSON(home + '/instance.json');
+        if (instanceAlive(previous)) {
+            if (previous.root && previous.root !== root) throw new Error('Quit the monitor running from another folder first.');
+            if (requestStop) { queueCommand('stop', previous); return 'Stop requested'; }
+            if (!previous.ready) throw new Error('Another monitor is still starting. Retry shortly.');
+            queueCommand(argv.indexOf('--settings') >= 0 ? 'settings' : argv.indexOf('--reopen') >= 0 ? 'reopen' : 'refresh', previous);
+            acknowledgeLaunch('forwarded');
+            return 'Already running';
+        }
+        if (!(lockAge >= 15)) throw new Error('Monitor lock is recent. Retry in 15 seconds.');
+        // 잠금 조회와 프로세스 검사 사이에 소유자가 바뀌면 해제하지 않는다.
+        var latest = instanceLock.lockDate;
+        if (isNil(latest) || !(-Number(latest.timeIntervalSinceNow) >= 15) || instanceAlive(readJSON(home + '/instance.json')))
+            throw new Error('Another monitor is starting. Retry shortly.');
+        instanceLock.breakLock;
+        if (!instanceLock.tryLock) throw new Error('Another monitor is starting');
     }
-    instanceId = unwrap($.NSUUID.UUID.UUIDString); writeJSON(home + '/instance.json', {id: instanceId, heartbeat: now(), pid: Number($.NSProcessInfo.processInfo.processIdentifier), root: root});
-    app = $.NSApplication.sharedApplication; app.setActivationPolicy($.NSApplicationActivationPolicyAccessory);
-    ['main', 'reset', 'credit'].forEach(function (kind) { cards[kind] = createCard(kind); }); setupMenu();
-    $.NSWorkspace.sharedWorkspace.notificationCenter.addObserverSelectorNameObject(delegate, 'workspaceChanged:', $.NSWorkspaceDidLaunchApplicationNotification, null);
-    $.NSWorkspace.sharedWorkspace.notificationCenter.addObserverSelectorNameObject(delegate, 'workspaceChanged:', $.NSWorkspaceDidTerminateApplicationNotification, null);
-    timer = $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(2, delegate, 'tick:', null, true);
-    if (argv.indexOf('--settings') >= 0 || (argv.indexOf('--reopen') >= 0 && settings.placement === 'hidden')) showSettings();
-    writeJSON(home + '/instance.json', {id:instanceId,heartbeat:now(),pid:Number($.NSProcessInfo.processInfo.processIdentifier),root:root,version:defaults.version,ready:true});
-    app.run; shutdown(); return '';
+    if (requestStop) {
+        // 상태를 지우는 동안 새 소유자가 생기지 않도록 정상 실행과 같은 잠금을 잡는다.
+        try {
+            var stale = readJSON(home + '/instance.json');
+            if (instanceAlive(stale)) throw new Error('Monitor is active without a lock. Quit it before retrying.');
+            if (stale && !$.NSFileManager.defaultManager.removeItemAtPathError($(home + '/instance.json'), $()))
+                throw new Error('Cannot remove stale monitor state.');
+            return 'Monitor is not running';
+        } finally { instanceLock.unlock; instanceLock = null; }
+    }
+    var stage = 'instance record';
+    try {
+        instanceId = unwrap($.NSUUID.UUID.UUIDString); writeInstance(false);
+        stage = 'AppKit';
+        app = $.NSApplication.sharedApplication; app.setActivationPolicy($.NSApplicationActivationPolicyAccessory);
+        stage = 'panels';
+        ['main', 'reset', 'credit'].forEach(function (kind) { cards[kind] = createCard(kind); });
+        stage = 'menu'; setupMenu();
+        stage = 'workspace notifications';
+        $.NSWorkspace.sharedWorkspace.notificationCenter.addObserverSelectorNameObject(delegate, 'workspaceChanged:', $.NSWorkspaceDidLaunchApplicationNotification, $());
+        $.NSWorkspace.sharedWorkspace.notificationCenter.addObserverSelectorNameObject(delegate, 'workspaceChanged:', $.NSWorkspaceDidTerminateApplicationNotification, $());
+        stage = 'settings';
+        if (argv.indexOf('--settings') >= 0 || (argv.indexOf('--reopen') >= 0 && settings.placement === 'hidden')) showSettings();
+        stage = 'event loop';
+        timer = $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(0.05, delegate, 'tick:', $(), true);
+        app.run;
+        if (startupFailures >= startupFailureLimit) throw new Error('Monitor initialization failed repeatedly. Check the startup log.');
+        return '';
+    } catch (error) {
+        warnOnce(stage, error);
+        throw error;
+    } finally {
+        try { shutdown(); } finally { releaseInstance(); }
+    }
 }

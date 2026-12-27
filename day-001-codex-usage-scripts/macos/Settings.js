@@ -35,8 +35,12 @@ function paintSwitch(f) {
     var on = Number(f.button.state) === 1;
     f.button.layer.backgroundColor = color(on ? '#a5e4ce' : '#405258').CGColor;
     f.thumb.layer.backgroundColor = color(on ? '#101617' : '#edf4f1').CGColor;
-    $.NSAnimationContext.beginGrouping; $.NSAnimationContext.currentContext.duration = 0.16;
-    f.thumb.animator.setFrameOrigin($.NSMakePoint(on ? 18 : 3, 3)); $.NSAnimationContext.endGrouping;
+    $.NSAnimationContext.beginGrouping;
+    try {
+        $.NSAnimationContext.currentContext.duration = 0.16;
+        f.thumb.animator.setFrameOrigin($.NSMakePoint(on ? 18 : 3, 3));
+    } catch (_) { f.thumb.setFrameOrigin($.NSMakePoint(on ? 18 : 3, 3)); }
+    finally { $.NSAnimationContext.endGrouping; }
     f.button.alphaValue = f.button.enabled ? 1 : 0.4; f.title.alphaValue = f.button.enabled ? 1 : 0.4;
 }
 function uiChoice(parent, key, name, values, labels, y, x, width) {
@@ -154,8 +158,17 @@ function buildSettings() {
     uiSwitch(section, 'balance', t('credit_data'), 16, 420, 277); uiSwitch(section, 'creditNotice', t('credit_warning'), 305, 420, 277); uiSwitch(section, 'creditSound', t('credit_sound'), 305, 458, 277);
     uiChoice(section, 'creditStep', t('credit_interval'), [1000,3000,5000,10000], ['1,000','3,000','5,000','10,000'].map(function(n){return t('interval_credits').replace('{n}',n);}), 502);
     section = uiSection(general, t('startup_group'), 720, 148);
-    settings.startupEnabled = $.NSFileManager.defaultManager.fileExistsAtPath($(unwrap($.NSHomeDirectory()) + '/Library/LaunchAgents/com.dailyoddbuilds.codex-usage-scripts.plist'));
-    uiSwitch(section, 'startupEnabled', t('startup_register'), 16, 38, 566, function (value) { settings.startupEnabled = value; setStartup(value); });
+    // 구버전 진단으로 설정창만 삽입한 경우에는 시작 등록을 바꿀 수 없다.
+    var owner = typeof startupOwner === 'function' ? startupOwner() : 'other';
+    settings.startupEnabled = owner === 'own';
+    uiSwitch(section, 'startupEnabled', t('startup_register'), 16, 38, 566, function (value) {
+        try { setStartup(value); settings.startupEnabled = value; }
+        catch (error) {
+            fields.startupEnabled.button.state = settings.startupEnabled ? 1 : 0;
+            paintSwitch(fields.startupEnabled); throw error;
+        }
+    });
+    fields.startupEnabled.button.enabled = owner !== 'other';
     uiSwitch(section, 'startupPromptDismissed', t('startup_never'), 16, 76, 566);
     uiText(section, t('startupHint'), 16, 114, 566, 28, 10, true);
     section = uiSection(general, t('regional'), 880, 162);
@@ -212,9 +225,10 @@ function buildSettings() {
 function showSettings() {
     if (!settingsWindow) {
         settingsWindow = $.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer($.NSMakeRect(0,0,840,720), $.NSWindowStyleMaskTitled | $.NSWindowStyleMaskClosable | $.NSWindowStyleMaskMiniaturizable, $.NSBackingStoreBuffered, false);
-        settingsWindow.title = $('Codex Usage Monitor'); settingsWindow.releasedWhenClosed = false; settingsWindow.center; buildSettings();
+        settingsWindow.title = $('Codex Usage Monitor'); settingsWindow.releasedWhenClosed = false; settingsWindow.center;
+        try { buildSettings(); } catch (error) { settingsWindow = null; settingsSync = null; throw error; }
     }
-    syncPetAvailability(); settingsWindow.makeKeyAndOrderFront(null); app.activateIgnoringOtherApps(true);
+    syncPetAvailability(); settingsWindow.makeKeyAndOrderFront($()); app.activateIgnoringOtherApps(true);
 }
 
 // 모니터의 주기 갱신에서도 같은 설정창 클로저를 사용한다. 전역 함수에 의존하지 않는다.
