@@ -7,8 +7,8 @@
 <h1 align="center">포개 · Pogae</h1>
 
 <p align="center">
-  사진 한 장 찾으려고<br>
-  천 장을 다 풀어야 하나요?
+  보낼 땐 하나로 압축하고,<br>
+  풀 땐 통째로, 아니면 딱 한 장만.
 </p>
 
 <p align="center">
@@ -19,23 +19,21 @@
 
 <p align="center"><b><a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.13.0/Pogae-0.13.0-Setup-x64.exe">설치판 받기 →</a></b> · <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.13.0/Pogae-0.13.0-win-x64.zip">휴대판 ZIP</a> · <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.13.0/SHA256SUMS.txt">SHA-256</a></p>
 
-![지퍼가 달린 초록 폴더 밖으로 사진과 문서가 보이는 포개](media/hero.webp)
+![포개 — 압축 · 압축 해제. 사진과 문서를 지퍼 폴더 하나로 묶고 다시 꺼내는 양방향 화살표](media/hero-compress-extract.webp)
 
-*포개를 소개하는 AI 일러스트입니다. 아래에는 실제 앱으로 예제 파일을 연 화면이 있습니다.*
+*압축과 해제를 표현한 AI 일러스트입니다.*
 
-**압축 파일 안에서 사진과 문서를 먼저 보고, 찾던 것만 꺼내세요.**
+**포개는 Windows용 압축 프로그램입니다.**
 
-단체 사진을 받았습니다. 파일 이름은 `IMG_0123`부터 `IMG_1122`까지. 눈 안 감고 나온 사진이 분명 한 장 있었는데요.
+여행 사진 폴더와 경비 정산표를 `여행.zip` 하나로 묶어 보내세요. 받은 사람은 사진까지 한꺼번에 풀어도 되고, 정산표만 골라 꺼내도 됩니다.
 
-포개에서 ZIP을 열고 **썸네일**로 바꿉니다. 그럴듯한 사진에 스페이스바를 누르고 방향키로 넘기다가, 딱 한 장 건졌으면 **이 파일 풀기**를 누르면 됩니다.
-
-Daily Odd Builds Day 022 · 2026-11-02 기록 · Windows x64용 한국어 압축 프로그램
+Daily Odd Builds Day 022 · 2026-11-02 기록 · Windows x64 · 한국어
 
 ## 빠른 시작
 
 1. [설치판](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.13.0/Pogae-0.13.0-Setup-x64.exe)을 실행합니다. 현재 사용자용이며 별도 .NET 설치가 필요 없습니다. **파일 연결**은 건너뛰어도 됩니다.
-2. 압축 파일을 포개 창에 놓거나 `Ctrl+O`로 엽니다. 파일명이 기억나면 `Ctrl+F`로 폴더 안까지 검색합니다.
-3. 파일을 선택하고 `Space`로 확인합니다. 선택한 것만 꺼내려면 `Ctrl+E`를 누르세요. 선택이 없으면 전체를 풉니다.
+2. **새로 압축**(`Ctrl+N`)에서 파일과 폴더를 추가합니다. ZIP이나 7z를 고르고 저장 위치를 확인한 뒤 **압축 시작**을 누르세요.
+3. 받은 압축 파일은 `Ctrl+O`로 열고 **압축 풀기**(`Ctrl+E`)를 누르세요. 선택한 항목이 있으면 그 항목만, 없으면 전체를 풉니다.
 
 **설치 파일과 앱은 코드 서명이 없습니다.** 내려받은 파일의 SHA-256을 [대조표](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.13.0/SHA256SUMS.txt)에서 같은 이름의 값과 비교하세요. [검증 방법과 시험 환경](VERIFICATION.md)을 함께 적었습니다.
 
@@ -58,23 +56,6 @@ Daily Odd Builds Day 022 · 2026-11-02 기록 · Windows x64용 한국어 압축
 | 압축 파일 여러 개를 따로 풀기 | 시작 화면의 **여러 파일 풀기** 또는 저장한 **각각 풀기** 작업을 사용합니다. |
 | 파일이 제대로 왔는지 확인하기 | `Ctrl+T`로 읽기 오류를 검사합니다. `Ctrl+I`로 받은 파일의 SHA-256을 계산합니다. |
 | 손상된 ZIP에서 꺼낼 수 있는 파일 찾기 | 시작 화면의 **ZIP 복구**로 검사를 통과한 비암호화 Store·Deflate 항목을 새 ZIP에 담습니다. |
-
-## 이름으로 찾기 힘들 때
-
-![어두운 테마에서 색상 견본을 썸네일로 펼친 포개 화면](media/thumbnails-dark.png)
-
-*포개 0.13.0이 예제 이미지 1,440장이 든 ZIP을 표시한 화면입니다.*
-
-목록, 아이콘, 썸네일 중 하나를 고릅니다. 보이는 이미지부터 읽습니다. 사진이 많은 폴더에서만 썸네일 전환을 제안하도록 설정할 수도 있습니다. 화면은 Windows 테마를 따르거나 밝게·어둡게 고정할 수 있습니다.
-
-내장 뷰어에서 사진과 PDF는 방향키로 넘기고 `Ctrl+휠`로 확대합니다. `R`로 회전하고 `F11`로 전체 화면을 엽니다. 텍스트, 정적인 SVG 일부, HWPX·DOCX·XLSX·PPTX의 본문도 확인할 수 있습니다.
-
-<details>
-<summary>미리보기에서 아이콘만 보인다면</summary>
-
-썸네일은 잠긴 항목의 암호를 자동으로 묻지 않습니다. 파일을 골라 직접 열어 보세요. 일부 이미지에는 Windows용 코덱이 필요합니다. 사진·PDF·문서 미리보기는 항목당 24 MiB, 일반 텍스트는 2 MiB, 정적 SVG는 1 MiB까지입니다. SVG의 외부 리소스와 스크립트는 차단합니다. 오피스 문서는 문단과 표 등의 텍스트를 보여 줍니다.
-
-</details>
 
 ## 같은 파일을 끌어도 할 일이 다르니까
 
@@ -114,6 +95,34 @@ ZIP, 7z, TAR 및 TAR.GZ·XZ·BZ2·ZST 등을 만들 수 있습니다. RAR·RAR5,
 
 </details>
 
+## 사진 한 장 찾으려고 천 장을 다 풀어야 하나요?
+
+<picture>
+  <source media="(min-width: 720px)" srcset="https://raw.githubusercontent.com/hssum9409/daily_odd_builds-public/main/day-022-pogae/media/promotion.webp">
+  <img src="media/hero.webp" alt="포개에서 압축을 풀기 전에 사진과 문서를 살펴보는 모습을 그린 돋보기 일러스트">
+</picture>
+
+*미리보기 기능을 그린 AI 일러스트입니다.*
+
+단체 사진을 받았습니다. 파일 이름은 `IMG_0123`부터 `IMG_1122`까지. 눈 안 감고 나온 사진이 분명 한 장 있었는데요.
+
+포개에서 ZIP을 열고 **썸네일**로 바꿉니다. 그럴듯한 사진에 스페이스바를 누르고 방향키로 넘기다가, 딱 한 장 건졌으면 **이 파일 풀기**를 누르면 됩니다. 파일명이 기억나면 `Ctrl+F`로 폴더 안까지 검색하세요.
+
+![어두운 테마에서 색상 견본을 썸네일로 펼친 포개 화면](media/thumbnails-dark.png)
+
+*포개 0.13.0이 예제 이미지 1,440장이 든 ZIP을 표시한 화면입니다.*
+
+목록, 아이콘, 썸네일 중 하나를 고릅니다. 보이는 이미지부터 읽습니다. 사진이 많은 폴더에서만 썸네일 전환을 제안하도록 설정할 수도 있습니다. 화면은 Windows 테마를 따르거나 밝게·어둡게 고정할 수 있습니다.
+
+내장 뷰어에서 사진과 PDF는 방향키로 넘기고 `Ctrl+휠`로 확대합니다. `R`로 회전하고 `F11`로 전체 화면을 엽니다. 텍스트, 정적인 SVG 일부, HWPX·DOCX·XLSX·PPTX의 본문도 확인할 수 있습니다.
+
+<details>
+<summary>미리보기에서 아이콘만 보인다면</summary>
+
+썸네일은 잠긴 항목의 암호를 자동으로 묻지 않습니다. 파일을 골라 직접 열어 보세요. 일부 이미지에는 Windows용 코덱이 필요합니다. 사진·PDF·문서 미리보기는 항목당 24 MiB, 일반 텍스트는 2 MiB, 정적 SVG는 1 MiB까지입니다. SVG의 외부 리소스와 스크립트는 차단합니다. 오피스 문서는 문단과 표 등의 텍스트를 보여 줍니다.
+
+</details>
+
 ## 내 파일과 설정
 
 압축과 미리보기는 PC에서 처리합니다. 설정은 현재 사용자의 `%LOCALAPPDATA%\Pogae` 아래에 저장됩니다. 작업 기록은 앱을 닫으면 사라집니다. **보안 검사**를 선택하고 확인하면 임시 폴더에 풀어 Microsoft Defender를 호출합니다. 이때 PC의 Defender 정책과 클라우드 설정이 적용됩니다.
@@ -129,11 +138,9 @@ Windows 10 1809 이상 및 Windows 11 x64용입니다. 이번 버전은 Windows 
 [전체 다운로드](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.13.0) · [검증 범위와 파일 해시](VERIFICATION.md) · [제작 토큰](TOKEN-USAGE.md)
 
 <details>
-<summary>공유용 그림과 화면 제작 기록</summary>
+<summary>일러스트와 화면 제작 기록</summary>
 
-![풀기 전에, 먼저 보기. 압축 폴더 속 사진을 살피는 돋보기](media/promotion.webp)
-
-대표 그림, 암호화 설명 그림과 이 공유용 그림은 AI로 제작했습니다. 작은 아이콘은 앱의 실제 아이콘입니다. 썸네일·드래그·탐색기 작업·체크섬 화면은 Windows에서 예제 자료를 넣어 포개 0.13.0의 실제 WPF 화면을 렌더링한 결과입니다.
+대표 그림과 암호화·미리보기 일러스트는 AI로 제작했습니다. 작은 아이콘은 앱의 실제 아이콘입니다. 썸네일·드래그·탐색기 작업·체크섬 화면은 Windows에서 예제 자료를 넣어 포개 0.13.0의 실제 WPF 화면을 렌더링한 결과입니다.
 
 </details>
 
