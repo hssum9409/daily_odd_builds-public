@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="22" role="img" aria-label="source private">
+  <title>source private</title>
+  <clipPath id="pill"><rect width="110" height="22" rx="5"/></clipPath>
+  <g clip-path="url(#pill)">
+    <rect width="110" height="22" fill="#183633"/>
+    <rect x="57" width="53" height="22" fill="#515d6a"/>
+  </g>
+  <g font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" fill="#fff" text-anchor="middle">
+    <text x="28.5" y="15">source</text>
+    <text x="83.5" y="15" font-weight="bold">private</text>
+  </g>
+</svg>
