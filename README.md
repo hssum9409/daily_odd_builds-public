@@ -49,7 +49,7 @@ Web / PWA · Google 로그인 · 개인 Chrome Push 실제 수신/클릭 확인.
 
 ## Day 005 · 성실삐🤖
 
-업무·휴식 시간 기록. [웹](https://bbi.hssum.kr/) · [Windows / macOS 다운로드](https://bbi.hssum.kr/download) · [안내·공개 소스](day-005-seongsilbbi/README.md). [릴리스 · 0.6.7](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day005-v0.6.7). Windows/Web beta, macOS preview.
+업무·휴식 시간 기록. [웹](https://bbi.hssum.kr/) · [Windows / macOS 다운로드](https://bbi.hssum.kr/download) · [안내·공개 소스](day-005-seongsilbbi/README.md). [릴리스 · 0.6.8](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day005-v0.6.8). Windows/Web beta, macOS preview.
 
 <!-- day006:start -->
 ## DC 계정 인증 / SSO · 공개 포털 Day 007

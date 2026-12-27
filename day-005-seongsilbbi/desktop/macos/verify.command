@@ -1,6 +1,8 @@
 #!/bin/sh
 # This verifier runs real AppKit and Keychain checks on the target Mac.
 set -eu
+PATH="/usr/bin:/bin:/usr/sbin:/sbin${PATH:+:$PATH}"
+export PATH
 [ "$(uname -s)" = Darwin ] || { echo 'UNVERIFIED: run this verifier on macOS.' >&2; exit 2; }
 case "${1:-}" in ''|--live) ;; *) echo 'Usage: sh Diagnose.command [--live]' >&2; exit 2 ;; esac
 root=$(CDPATH="" cd -- "$(dirname -- "$0")/../.." && pwd -P)

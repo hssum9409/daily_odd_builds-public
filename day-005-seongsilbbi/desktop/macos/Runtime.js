@@ -9,6 +9,7 @@ try { ObjC.import('CoreText'); } catch (_) { console.log('[Worklog] coretext-una
 var root, home, core, widget, startupUI, config, app, panel, delegate, statusItem, ticker, lock, updateTask, instanceId, releaseVersion, nextUpdateCheck=Date.now()+20000;
 var session = null, snapshot = null, pending = null, rememberedEmail = '', busy = false, message = '', jobs = [], controls = {}, stream = null, streamOffset = 0, streamText = '', reconnectAt = 0, backoff = 1;
 var verifyHiddenUntil=0,verifyHiddenWork=0;
+var ready = false, startupFailures = 0, startupFailureLimit = 4;
 var serverAnchor = Date.now(), monoAnchor = 0, stopping = false, ticks = 0, verifyMode = false, verifyPhase = 0, verifyDeadline = 0, verifyRevision = 0, signalRevision = 0, keychainOK = false, verifyReport = { passed: false, checks: [] }, diagnostic = false;
 function isNil(value) { return value == null || (typeof value.isNil === 'function' && value.isNil()); }
 function unwrap(value) { return isNil(value) ? '' : ObjC.unwrap(value); }
@@ -242,6 +243,7 @@ function commands() {
         remove(path);
         if (!c || typeof c.createdAt !== 'number' || Math.abs(Date.now() - c.createdAt) > 30000) continue;
         if (c.pid != null && c.pid !== Number($.NSProcessInfo.processInfo.processIdentifier)) continue;
+        if (c.instanceId != null && c.instanceId !== instanceId) continue;
         if (c.action === 'stop') { stopApplication(); return; }
         if (c.action === 'show') show();
         if (c.action === 'refresh' && !busy) refresh();
@@ -287,7 +289,7 @@ function tick() {
             var heartbeat = status();
             write(home + '/instance.json', heartbeat);
             write(home + '/status.json', heartbeat);
-            if (ticks === 4) trace('ready');
+            if (!ready) { ready = true; trace('ready'); }
         }
         stage = 'verification';
         if (verifyMode) verifyTick();
@@ -309,6 +311,9 @@ function tick() {
             verifyReport.passed = false;
             verifyReport.error = stage;
             try { write(home + '/verification.json', verifyReport); } finally { stopApplication(); }
+        } else if (!ready && ++startupFailures >= startupFailureLimit) {
+            // A permanently broken first render must not keep the profile locked.
+            stopApplication();
         }
     }
 }
@@ -319,31 +324,43 @@ function shutdown() {
     if (ticker) attempt('timer-stop', function () { ticker.invalidate; });
     if (startupUI) attempt('prompt-close', function () { startupUI.close(); });
     if (widget) {
-        if (ticks >= 4) attempt('preferences-save', function () { widget.save(); });
+        if (ready) attempt('preferences-save', function () { widget.save(); });
         attempt('widget-close', function () { widget.close(); });
     }
     attempt('signal-stop', stopSignal);
     jobs.forEach(function (j) { attempt('request-stop', function () { if (j.task.running) j.task.terminate; remove(j.output); }); });
     jobs = [];
     if (panel) attempt('panel-hide', function () { panel.orderOut($()); });
-    attempt('status-remove', function () { remove(home + '/status.json'); });
-    attempt('instance-remove', function () { remove(home + '/instance.json'); });
-    if (lock) attempt('unlock', function () { lock.unlock; });
+}
+function releaseInstance() {
+    if (!lock) return;
+    // Keep the lock until the event loop exits. Never remove another launch's files.
+    try {
+        ['status', 'instance'].forEach(function (key) {
+            var path = home + '/' + key + '.json', record = read(path);
+            if (!instanceId || !record || record.instanceId !== instanceId) return;
+            try { remove(path); } catch (error) { report(key + '-remove', error); }
+        });
+    } finally {
+        try { lock.unlock; } catch (error) { report('unlock', error); }
+        lock = null;
+    }
 }
 function stopApplication() {
     if (stopping) return;
     shutdown();
     // stop: is checked only after dispatching an NSEvent. Timer callbacks alone
     // don't wake AppKit, so post an inert event for unattended stop/diagnose.
-    app.stop($());
     try {
+        app.stop($());
         var wake = $.NSEvent.otherEventWithTypeLocationModifierFlagsTimestampWindowNumberContextSubtypeData1Data2(
             $.NSEventTypeApplicationDefined || $.NSApplicationDefined || 15, $.NSMakePoint(0, 0), 0, 0, 0, $(), 0, 0, 0);
+        if (isNil(wake)) throw new Error('Missing event');
         app.postEventAtStart(wake, true);
     } catch (error) {
         // All state and any verification result have already been flushed.
         report('appkit-wakeup', error);
-        app.terminate($());
+        try { releaseInstance(); } finally { app.terminate($()); }
     }
 }
 function acquireLock() {
@@ -353,7 +370,7 @@ function acquireLock() {
     var old = read(home + '/instance.json'), date = lock.lockDate;
     // A slow Keychain prompt or a suspended event loop is not a crashed process.
     // Never break a new lock in the gap before its owner publishes a PID.
-    if (isNil(date) || -Number(date.timeIntervalSinceNow) < 15) throw new Error('Worklog is already starting');
+    if (isNil(date) || !(-Number(date.timeIntervalSinceNow) >= 15)) throw new Error('Worklog is already starting');
     if (old && Number.isInteger(old.pid) && old.pid > 0) {
         var check = $.NSTask.alloc.init;
         check.launchPath = $('/bin/kill');
@@ -362,6 +379,10 @@ function acquireLock() {
         check.launch; check.waitUntilExit;
         if (Number(check.terminationStatus) === 0) throw new Error('Worklog is already running');
     }
+    var latest = lock.lockDate, owner = read(home + '/instance.json');
+    if (isNil(latest) || !(-Number(latest.timeIntervalSinceNow) >= 15) ||
+        (old && old.pid) !== (owner && owner.pid) || (old && old.instanceId) !== (owner && owner.instanceId))
+        throw new Error('Worklog is already starting');
     lock.breakLock;
     if (!lock.tryLock) throw new Error('Worklog is already running');
 }
@@ -436,13 +457,15 @@ function run(argv) {
         verifyDeadline = Date.now() + 120000;
         stage = 'event-loop';
         ticker = $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(0.25, delegate, 'tick:', $(), true);
+        if (isNil(ticker)) throw new Error('Timer unavailable');
         trace('event-loop-enter');
         app.run;
+        if (startupFailures >= startupFailureLimit) throw new Error('Repeated initialization failure');
         return verifyMode ? JSON.stringify(verifyReport) : '';
     } catch (error) {
         report(stage, error);
         throw new Error('Worklog startup failed at ' + stage);
     } finally {
-        shutdown();
+        try { shutdown(); } finally { releaseInstance(); }
     }
 }

@@ -63,6 +63,44 @@ test('a timer-driven stop wakes the AppKit event loop even with no user input', 
     assert.deepEqual(events.filter(x => /^(stop|event-)/.test(x)), ['stop', 'event-15']);
 });
 
+test('a failed stop or nil wake event releases the lock before termination and preserves newer records', () => {
+    for (const fails of ['stop','wake']) {
+        const {context, $, events} = bridge('Runtime.js');
+        context.home = home;
+        context.instanceId = 'old';
+        context.read = () => ({instanceId:'replacement'});
+        context.remove = name => events.push(name);
+        context.lock = {get unlock() {events.push('unlock');}};
+        $.NSMakePoint = () => ({});
+        $.NSEvent = {otherEventWithTypeLocationModifierFlagsTimestampWindowNumberContextSubtypeData1Data2: () => nil};
+        context.app = {
+            stop() { if (fails === 'stop') throw new Error('stop'); },
+            postEventAtStart() { events.push('invalid wake'); },
+            terminate() { events.push('terminate'); },
+        };
+        context.stopApplication();
+        context.stopApplication();
+        assert.deepEqual(events.filter(s => !s.startsWith('[Worklog]')), ['unlock','terminate']);
+    }
+});
+
+test('initialization errors are bounded but recovered or already healthy widgets keep running', () => {
+    for (const recover of [false,true]) {
+        const {context, events} = bridge('Runtime.js');
+        context.commands = context.pumpHTTP = context.pumpSignal = context.write = () => {};
+        context.status = () => ({});
+        context.stopApplication = () => { context.stopping = true; };
+        context.render = () => { throw new Error('private document'); };
+        for (let i=0; i<3; i++) context.tick();
+        assert.equal(context.stopping, false);
+        const failing = context.render;
+        if (recover) { context.render = () => {}; context.tick(); context.render = failing; }
+        for (let i=0; i<8; i++) context.tick();
+        assert.equal(context.stopping, !recover);
+        assert.doesNotMatch(events.join(' '), /private document/);
+    }
+});
+
 test('boxed nil is absent and the Keychain data path works without ObjC.cast', () => {
     const {context, $} = bridge('Runtime.js');
     assert.equal(context.textFile('/missing'), '');
@@ -79,11 +117,17 @@ test('cleanup still removes the instance and unlocks if saving the widget fails'
     const {context, events} = bridge('Runtime.js');
     context.home = home;
     context.ticks = 8;
+    context.ready = true;
     context.widget = {save() {throw new Error('sensitive user content');}, close() {}};
     context.lock = {get unlock() {events.push('unlock');}};
     context.remove = name => events.push(name);
+    context.instanceId = 'current';
+    context.read = () => ({instanceId:context.instanceId});
     context.shutdown();
     context.shutdown();
+    assert.ok(!events.includes('unlock'));
+    context.releaseInstance();
+    context.releaseInstance();
     assert.equal(events.filter(x => x === 'unlock').length, 1);
     assert.ok(events.includes(home+'/instance.json') && events.includes(home+'/status.json'));
     assert.doesNotMatch(events.join(' '), /sensitive user content/);
@@ -123,6 +167,10 @@ test('a stop queued for an older PID cannot close a replacement instance', () =>
     context.remove = () => {};
     context.commands();
     assert.equal(context.stopping, false);
+    context.instanceId = 'new';
+    context.read = () => ({action:'stop', createdAt:Date.now(), pid:99, instanceId:'old'});
+    context.commands();
+    assert.equal(context.stopping, false);
 });
 
 test('login item management refuses unrelated or unreadable entries and accepts escaped paths', () => {
@@ -132,9 +180,10 @@ test('login item management refuses unrelated or unreadable entries and accepts 
     files[root+'/desktop/macos/StartupConsent.js'] = source('StartupConsent.js');
     $.NSFileManager = {defaultManager:{
         fileExistsAtPath: () => true,
+        attributesOfItemAtPathError: () => ({objectForKey: () => type}),
         removeItemAtPathError() { events.push('removed'); return true; },
     }};
-    let agent = nil;
+    let agent = nil, type = 'NSFileTypeRegular';
     $.NSDictionary = {dictionaryWithContentsOfFile: () => agent};
     assert.throws(() => context.run([]));
     assert.equal(context.run(['remove']), 'not-owned');
@@ -143,6 +192,13 @@ test('login item management refuses unrelated or unreadable entries and accepts 
     assert.equal(context.run(['remove']), 'not-owned');
     assert.deepEqual(events, []);
     agent.ProgramArguments[3] = root + '/desktop/macos/Runtime.js';
+    agent.ProgramArguments.push('--unexpected');
+    assert.equal(context.run(['remove']), 'not-owned');
+    agent.ProgramArguments.pop();
+    type = 'NSFileTypeSymbolicLink';
+    assert.equal(context.run(['remove']), 'not-owned');
+    assert.throws(() => context.run([]));
+    type = 'NSFileTypeRegular';
     assert.equal(context.run(['remove']), 'removed');
     assert.deepEqual(events, ['removed']);
 });
@@ -181,6 +237,21 @@ test('updater rejects inconsistent, unsafe or unpackable ZIPs before replacing a
     assert.throws(() => context.validateArchive(good, listing(good, 'lrwxrwxrwx')));
     assert.throws(() => context.validateArchive(good, listing(good, '-rw-r--r--', 40000000)));
     assert.throws(() => context.validateArchive(good, listing(good.slice(1))));
+});
+
+test('updater checks complete process paths and two advancing records from one launch', () => {
+    const {context} = bridge('Update.js');
+    const file = root + '/desktop/macos/Runtime.js';
+    assert.equal(context.hasScript('/usr/bin/osascript -l JavaScript ' + file + '\n', file), true);
+    for (const cmd of [file + '.bak', '/else' + file, '']) assert.equal(context.hasScript(cmd, file), false);
+    const first = {product:'WorklogScripts',root,version:'0.6.7',ready:true,pid:99,instanceId:'abc',ticks:4,updatedAt:1000};
+    const next = {...first, ticks:8, updatedAt:2000};
+    const check = patch => context.advanced(first, {...next,...patch}, root, '0.6.7', 999, 2100);
+    assert.equal(check({}), true);
+    for (const patch of [{product:'other'},{ready:false},{pid:100},{root:'/else'},{version:'0.6.6'},
+        {instanceId:undefined},{instanceId:'different'},{ticks:4},{updatedAt:1000},{updatedAt:4000}]) {
+        assert.equal(check(patch), false);
+    }
 });
 
 test('update lookup paginates only on the fixed release API and removes transient headers', () => {
@@ -227,7 +298,14 @@ test('update lookup paginates only on the fixed release API and removes transien
     assert.equal(JSON.parse(files[home+'/updates.json']).status,'update_rate_limit');
     assert.equal(context.run([root,home,'--force']), 'rate limited');
     assert.deepEqual(events,[api+'1',api+'2','unlocked',api+'1','unlocked']);
-    assert.ok(!Object.keys(files).some(f=>f.endsWith('.headers')||f.endsWith('update-owner.json')));
+    delete files[home+'/updates.json'];
+    let reads = 0;
+    context.$.NSDistributedLock = {lockWithPath: () => ({tryLock:false,
+        get lockDate(){return {isNil:()=>false,timeIntervalSinceNow:++reads === 1 ? -601 : -1};},
+        get breakLock(){assert.fail('new lock must not be broken');},
+    })};
+    assert.equal(context.run([root,home]), 'busy');
+    assert.ok(!Object.keys(files).some(f=>f.endsWith('.headers')||f.endsWith('releases.json')||f.endsWith('update-owner.json')));
 });
 
 test('startup does not launch duplicate token refresh tasks while the network is down', () => {
@@ -252,6 +330,10 @@ test('a new lock without a heartbeat is never broken and a failed boot releases 
     files[root+'/config/firebase.json'] = '{}';
     const lock = {tryLock:false,lockDate:{timeIntervalSinceNow:-1},get breakLock(){events.push('broken');},get unlock(){events.push('released');}};
     $.NSDistributedLock = {lockWithPath: () => lock};
+    assert.throws(() => context.run([]), /already starting/);
+    assert.ok(!events.includes('broken') && !events.includes('released'));
+    let ageReads = 0;
+    Object.defineProperty(lock, 'lockDate', {get() { return {timeIntervalSinceNow:++ageReads === 1 ? -60 : -1}; }});
     assert.throws(() => context.run([]), /already starting/);
     assert.ok(!events.includes('broken') && !events.includes('released'));
     lock.tryLock = true;

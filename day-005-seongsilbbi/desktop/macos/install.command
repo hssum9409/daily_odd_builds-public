@@ -1,6 +1,8 @@
 #!/bin/sh
 set -eu
 umask 077
+PATH="/usr/bin:/bin:/usr/sbin:/sbin${PATH:+:$PATH}"
+export PATH
 source_root=$(CDPATH="" cd -- "$(dirname -- "$0")/../.." && pwd -P)
 action=install
 startup=0
@@ -38,12 +40,21 @@ if [ "$isolated" -eq 1 ]; then
 fi
 base=${WORKLOG_SCRIPTS_INSTALL_BASE:-"$HOME/Library/Application Support/DailyOddBuilds/WorklogScripts"}
 profile=${WORKLOG_SCRIPTS_HOME:-"$HOME/Library/Application Support/DailyOddBuilds/WorklogScripts"}
+while [ "$profile" != / ] && [ "${profile%/}" != "$profile" ]; do profile=${profile%/}; done
+case "$profile/" in
+    *'/../'*|*'/./'*|*'//'*) echo 'Use a normalized profile path.' >&2; exit 1 ;;
+    /*) ;;
+    *) echo 'Use an absolute profile path.' >&2; exit 1 ;;
+esac
+case "$base" in /*) ;; *) fail 'Use an absolute installation path.' ;; esac
+plain "$profile"
 export WORKLOG_SCRIPTS_HOME="$profile"
 plain "$base"
 mkdir -p "$base"
 base=$(CDPATH="" cd -- "$base" && pwd -P)
 plain "$base"
 target="$base/app"
+case "$profile" in "$target"|"$target"/*) fail 'Keep the profile outside the app folder.' ;; esac
 agent="$HOME/Library/LaunchAgents/com.dailyoddbuilds.worklog-scripts.plist"
 lock="$base/install-lock"
 work=''
@@ -51,16 +62,23 @@ committed=0
 running=0
 swapped=0
 phase=prepare
+require_idle() {
+    if [ -e "$profile/instance.lock" ] || [ -L "$profile/instance.lock" ]; then
+        echo '성실삐가 시작 또는 종료 중입니다. 잠시 후 Start.command로 상태를 확인한 뒤 다시 시도해 주세요.' >&2
+        return 1
+    fi
+}
 stop_owned() {
     [ -d "$target" ] || return 0
     owned || { echo 'Wrong installation owner' >&2; return 1; }
-    [ -f "$profile/instance.json" ] || return 0
+    if [ ! -f "$profile/instance.json" ]; then require_idle; return $?; fi
     # Discard a dead PID, then verify the still-live record belongs to this root.
     # Use this installer's helper, including when replacing an older preview.
     /bin/sh "$source_root/desktop/macos/control.command" status >/dev/null || return 1
-    [ -f "$profile/instance.json" ] || return 0
+    if [ ! -f "$profile/instance.json" ]; then require_idle; return $?; fi
     WORKLOG_READY_ROOT="$target" /usr/bin/osascript -l JavaScript "$source_root/desktop/macos/ready.js" --owner >/dev/null || return 1
-    /bin/sh "$source_root/desktop/macos/control.command" stop
+    /bin/sh "$source_root/desktop/macos/control.command" stop || return 1
+    require_idle
 }
 remove_target() {
     plain "$target" && owned && rm -rf -- "$target"
@@ -73,7 +91,11 @@ cleanup() {
     if [ "$committed" -eq 0 ]; then
         if [ "$code" -ne 0 ]; then printf '성실삐 설치 중단 (%s)\n' "$phase" >&2; fi
         if [ "$swapped" -eq 1 ]; then
-            if stop_owned && remove_target; then
+            # A timed out or interrupted launch may still be opening Keychain.
+            # Keep both trees when no process has confirmed shutdown.
+            if [ "$phase" = launch ] && { [ "$code" -eq 124 ] || [ "$code" -eq 130 ]; }; then
+                recover=0
+            elif stop_owned && remove_target; then
                 echo '새 버전의 시작을 확인하지 못했습니다.' >&2
             else
                 recover=0
@@ -95,7 +117,7 @@ cleanup() {
     fi
     if [ "$recover" -eq 0 ]; then
         printf '실행 중인 앱 또는 복구 파일을 보존했습니다. 확인할 위치: %s\n' "$work" >&2
-        code=1
+        if [ "$code" -eq 0 ]; then code=1; fi
     else
         case "$work" in "$base"/.install.??????) plain "$work" && rm -rf -- "$work" ;; esac
     fi
@@ -212,6 +234,7 @@ elif [ -f "$profile/instance.json" ]; then
     /bin/sh "$stage/desktop/macos/control.command" status >/dev/null
     [ ! -f "$profile/instance.json" ] || fail '다른 폴더에서 성실삐가 실행 중입니다. 먼저 종료해 주세요.'
 fi
+require_idle
 phase=replace
 if [ -d "$target" ]; then
     mv "$target" "$work/previous"

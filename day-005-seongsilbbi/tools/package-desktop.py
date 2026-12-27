@@ -37,10 +37,13 @@ def mac_wrapper(name):
     body = '''#!/bin/sh
 set -eu
 umask 077
+PATH="/usr/bin:/bin:/usr/sbin:/sbin${PATH:+:$PATH}"
+export PATH
 root=$(CDPATH="" cd -- "$(dirname -- "$0")" && pwd -P)
 '''
     if name in ('Start', 'Show', 'Update'):
         body += '''base=${WORKLOG_SCRIPTS_INSTALL_BASE:-"$HOME/Library/Application Support/DailyOddBuilds/WorklogScripts"}
+case "$base" in /*) ;; *) echo 'Use an absolute installation path.' >&2; exit 1 ;; esac
 if [ -f "$base/app/installed.txt" ] && [ ! -L "$base/app" ] && [ ! -L "$base/app/installed.txt" ]; then
     installed=$(CDPATH="" cd -- "$base/app" && pwd -P)
     if [ "$(head -n 1 "$installed/installed.txt")" = WorklogScripts ] && [ "$(sed -n '2p' "$installed/installed.txt")" = "$installed" ]; then
@@ -55,12 +58,22 @@ fi
 '''
     if name == 'Update':
         body += '''profile=${WORKLOG_SCRIPTS_HOME:-"$HOME/Library/Application Support/DailyOddBuilds/WorklogScripts"}
+while [ "$profile" != / ] && [ "${profile%/}" != "$profile" ]; do profile=${profile%/}; done
+case "$profile/" in
+    *'/../'*|*'/./'*|*'//'*) echo 'Use a normalized profile path.' >&2; exit 1 ;;
+    /*) ;;
+    *) echo 'Use an absolute profile path.' >&2; exit 1 ;;
+esac
 mkdir -p "$profile"
 exec /usr/bin/osascript -l JavaScript "$root/desktop/macos/Update.js" "$root" "$profile" --force "$@"
 '''
     else:
         if name == 'Start':
-            body += '''if [ "$#" -eq 0 ]; then exec /bin/sh "$root/desktop/macos/control.command" show; fi
+            body += '''if [ ! -f "$root/desktop/macos/control.command" ]; then
+    echo '성실삐 실행 파일을 찾지 못했습니다. ZIP 전체를 새 폴더에 풀어 주세요.' >&2
+    exit 1
+fi
+if [ "$#" -eq 0 ]; then exec /bin/sh "$root/desktop/macos/control.command" show; fi
 '''
         body += f'exec /bin/sh "$root/desktop/macos/{script}" {args} "$@"\n'
     return body.encode('utf-8')
@@ -77,7 +90,9 @@ def main():
             files += [ROOT / 'desktop/assets' / name for name in MAC_ASSETS]
             files += [ROOT / 'desktop/macos' / name for name in MAC_SOURCES]
             for source in files:
-                if not source.is_file() or source.is_symlink():
+                if not source.is_file() or source.is_symlink() or any(
+                    parent.is_symlink() for parent in source.parents if parent.is_relative_to(ROOT)
+                ):
                     raise ValueError(f'Missing or linked Mac package input: {source.relative_to(ROOT)}')
         else:
             files += sorted((ROOT / 'desktop/assets').glob('*')) + sorted((ROOT / 'desktop/windows').glob('*'))
@@ -91,6 +106,8 @@ def main():
             elif source.name == 'LICENSE' or source.suffix in ('.json', '.md', '.txt', '.xaml'):
                 # Git for Windows may check out these manifest inputs with CRLF.
                 data = data.replace(b'\r\n', b'\n')
+            if source.suffix == '.command' and (not data.startswith(b'#!/bin/sh\n') or b'\x00' in data):
+                raise ValueError(f'Invalid shell launcher: {rel}')
             target=folder/rel; target.parent.mkdir(parents=True,exist_ok=True); target.write_bytes(data); manifest.append(rel)
         commands = {'Install':('Install.ps1','-Launch'),'Start':('Launch.ps1',''),'Stop':('Control.ps1','-Action stop'),'Show':('Control.ps1','-Action show'),'Refresh':('Control.ps1','-Action refresh'),'Status':('Control.ps1','-Action status'),'Update':('Update.ps1','-Force'),'Uninstall':('Install.ps1','-Action Uninstall'),'Diagnose':('Verify.ps1','')}
         for name,(script,args) in (commands if platform == 'windows' else MAC_COMMANDS).items():

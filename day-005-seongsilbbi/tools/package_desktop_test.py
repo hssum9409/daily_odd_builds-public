@@ -82,10 +82,11 @@ case "$3" in
     [ "$WORKLOG_READY_ROOT" = "$WORKLOG_SCRIPTS_ROOT" ] &&
       grep -F "\"pid\":$WORKLOG_READY_PID," "$WORKLOG_SCRIPTS_HOME/status.json" >/dev/null ;;
   */Runtime.js)
+    if [ "$TEST_LAUNCH" = timeout ]; then exit 124; fi
     if [ "$TEST_LAUNCH" != yes ]; then echo '[Worklog] panel-failed' >&2; exit 17; fi
     dir="$WORKLOG_SCRIPTS_HOME"
     trap 'rm -f "$dir/instance.json" "$dir/status.json"' EXIT
-    printf '{"pid":%s,"ready":true,"updatedAt":%s000}\n' "$$" "$(date +%s)" > "$dir/instance.json"
+    printf '{"pid":%s,"instanceId":"fixture-uuid","ready":true,"updatedAt":%s000}\n' "$$" "$(date +%s)" > "$dir/instance.json"
     cp "$dir/instance.json" "$dir/status.json"
     printf '%s\n' "$WORKLOG_SCRIPTS_ROOT" >> "$dir/started"
     count=0
@@ -105,19 +106,23 @@ esac
 ''')
             stub.chmod(0o755)
         env = {k: v for k, v in os.environ.items() if not k.startswith('WORKLOG_')}
-        env.update(HOME=work.as_posix(), WORKLOG_SCRIPTS_INSTALL_BASE=base.as_posix(),
-                   WORKLOG_SCRIPTS_HOME=profile.as_posix(), TEST_OSA=stub.as_posix(),
+        def posix(path):
+            value = path.as_posix()
+            return '/' + value[0].lower() + value[2:] if os.name == 'nt' else value
+
+        env.update(HOME=posix(work), WORKLOG_SCRIPTS_INSTALL_BASE=posix(base),
+                   WORKLOG_SCRIPTS_HOME=posix(profile), TEST_OSA=posix(stub),
                    TEST_LAUNCH='yes' if launch_ok else 'no')
         if openssl:
             env['TEST_OPENSSL'] = openssl_path.decode('utf-8')
         if simulate_diagnostic_failure:
-            env['TMPDIR'] = work.as_posix()
+            env['TMPDIR'] = posix(work)
 
-        def run(script, *args):
+        def run(script, *args, **overrides):
             # The diagnostic performs two installs plus 13 shell checks. OpenSSL
             # also spawns one process per file on Windows when Perl is absent.
             timeout = 90 if simulate_diagnostic_failure or openssl else 30
-            return subprocess.run([shell, (source / script).as_posix(), *args], cwd=work, env=env,
+            return subprocess.run([shell, (source / script).as_posix(), *args], cwd=work, env={**env, **overrides},
                                   capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
 
         return run, source, base / 'app', profile
@@ -219,7 +224,7 @@ esac
     def test_start_reports_a_detached_process_that_exited_immediately(self):
         run, _, _, profile = self.mac_fixture(fake_osa=True)
         result = run('Start.command')
-        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.returncode, 17, result.stderr)
         self.assertIn('startup.log', result.stderr)
         self.assertIn('panel-failed', result.stderr)
         self.assertIn('panel-failed', (profile / 'startup.log').read_text('utf-8'))
@@ -260,6 +265,52 @@ esac
         result = run('Update.command')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((profile / 'update-root').read_text('utf-8').strip().endswith('/app'))
+
+    def test_slow_start_keeps_the_previous_tree_and_never_swaps_under_a_live_process(self):
+        run, _, installed, profile = self.mac_fixture(fake_osa=True)
+        result = run('desktop/macos/install.command', '--isolated')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        (installed / 'sentinel').write_text('previous')
+        result = run('Install.command', '--isolated', TEST_LAUNCH='timeout')
+        self.assertEqual(result.returncode, 124, result.stderr)
+        self.assertIn('.install.', result.stderr)
+        previous = list(installed.parent.glob('.install.*/previous/sentinel'))
+        self.assertEqual(len(previous), 1)
+        self.assertEqual(previous[0].read_text(), 'previous')
+        self.assertTrue((installed / 'installed.txt').exists())
+        self.assertFalse((installed / 'sentinel').exists())
+        self.assertFalse((installed.parent / 'install-lock').exists())
+
+    def test_start_rejects_non_file_logs_and_relative_or_overlapping_profiles(self):
+        run, _, installed, profile = self.mac_fixture(fake_osa=True)
+        profile.mkdir()
+        (profile / 'startup.log').write_text('preserve')
+        (profile / 'startup.previous.log').mkdir()
+        result = run('Start.command')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((profile / 'startup.log').read_text(), 'preserve')
+        for script in ['Start.command', 'Update.command', 'Status.command', 'Install.command']:
+            result = run(script, WORKLOG_SCRIPTS_HOME='relative')
+            self.assertNotEqual(result.returncode, 0, script)
+            self.assertFalse((profile.parent / 'relative').exists())
+        result = run('desktop/macos/install.command', '--isolated')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        # Use the installer receipt's native POSIX path on both Mac and Git Bash.
+        target = (installed / 'installed.txt').read_text('utf-8').splitlines()[1]
+        for suffix in ['/settings', '/../app/settings', '//settings', '']:
+            result = run('Uninstall.command', '--isolated', WORKLOG_SCRIPTS_HOME=target + suffix)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertTrue(installed.is_dir())
+
+    def test_installation_does_not_replace_a_widget_starting_before_its_first_record(self):
+        run, _, installed, profile = self.mac_fixture(fake_osa=True)
+        result = run('desktop/macos/install.command', '--isolated')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        (installed / 'sentinel').write_text('previous')
+        (profile / 'instance.lock').mkdir(parents=True)
+        result = run('Uninstall.command', '--isolated')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((installed / 'sentinel').read_text(), 'previous')
 
     def test_orphan_status_is_not_reported_as_running(self):
         run, _, _, profile = self.mac_fixture()
@@ -335,6 +386,7 @@ exit 0
             self.assertEqual(len(starts), 3)
             self.assertTrue(all(p.endswith('/app') for p in starts))
             messages = [json.loads(line) for line in (profile / 'received').read_text('utf-8').splitlines()]
+            self.assertTrue(all(m.get('instanceId') == 'fixture-uuid' for m in messages))
             self.assertEqual({m['action'] for m in messages}, {'show','refresh','stop'})
             self.assertTrue(all(m['pid'] == pid for m in messages if m['action'] != 'stop'))
         finally:

@@ -5,13 +5,18 @@
     function remember(choice) { host.write(host.home + '/startup-settings.json', {choice: choice}); }
     function agentPath() { return host.agentPath || ObjC.unwrap($.NSHomeDirectory()) + '/Library/LaunchAgents/com.dailyoddbuilds.worklog-scripts.plist'; }
     function existing() {
-        var data = $.NSDictionary.dictionaryWithContentsOfFile($(agentPath()));
-        if (!data || data.isNil()) return null;
+        var path = $(agentPath()), fm = $.NSFileManager.defaultManager;
+        var attrs = fm.attributesOfItemAtPathError(path, $());
+        // A dangling link can report fileExists=false. Treat every non-file as occupied.
+        if (!attrs || attrs.isNil && attrs.isNil()) return fm.fileExistsAtPath(path) ? {} : null;
+        if (ObjC.unwrap(attrs.objectForKey($.NSFileType)) !== 'NSFileTypeRegular') return {};
+        var data = $.NSDictionary.dictionaryWithContentsOfFile(path);
+        if (!data || data.isNil()) return {};
         return ObjC.deepUnwrap(data);
     }
     function owned(agent) {
         var args = agent && agent.ProgramArguments;
-        return !!agent && agent.Label === 'com.dailyoddbuilds.worklog-scripts' && Array.isArray(args) &&
+        return !!agent && agent.Label === 'com.dailyoddbuilds.worklog-scripts' && Array.isArray(args) && args.length === 4 &&
             args[0] === '/usr/bin/osascript' && args[1] === '-l' && args[2] === 'JavaScript' &&
             args[3] === host.root + '/desktop/macos/Runtime.js';
     }
@@ -22,7 +27,7 @@
     }
     function register() {
         var current = existing();
-        if ($.NSFileManager.defaultManager.fileExistsAtPath($(agentPath())) && !owned(current)) throw new Error('Another login item owns this name');
+        if (current && !owned(current)) throw new Error('Another login item owns this name');
         $.NSFileManager.defaultManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError($(agentPath().replace(/\/[^/]+$/, '')), true, $(), $());
         var data = $({Label:'com.dailyoddbuilds.worklog-scripts',ProgramArguments:['/usr/bin/osascript','-l','JavaScript',host.root+'/desktop/macos/Runtime.js'],EnvironmentVariables:{WORKLOG_SCRIPTS_ROOT:host.root,WORKLOG_SCRIPTS_HOME:host.home},RunAtLoad:true,StandardOutPath:host.home+'/startup.log',StandardErrorPath:host.home+'/startup.log'});
         if (!data.writeToFileAtomically($(agentPath()), true)) throw new Error('Could not save login item');

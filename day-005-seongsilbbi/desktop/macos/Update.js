@@ -56,10 +56,30 @@ function matchesDigest(line, record) {
     return line === record.hash + '  ' + record.name || line === record.hash + ' *' + record.name;
 }
 
+function hasScript(command, path) {
+    var index = command.indexOf(path);
+    return index >= 0 && (index === 0 || /\s/.test(command[index-1])) && /^(?:\s|$)/.test(command.slice(index+path.length));
+}
+
+function advanced(first, next, root, version, started, now) {
+    function valid(record) {
+        return record && record.product === 'WorklogScripts' && record.ready === true &&
+            record.root === root && record.version === version && Number.isInteger(record.pid) && record.pid > 1 &&
+            record.instanceId && Number.isInteger(record.ticks) && Number.isFinite(record.updatedAt) &&
+            record.updatedAt >= started && record.updatedAt <= now && now - record.updatedAt <= 3000;
+    }
+    return !!(valid(first) && valid(next) && first.pid === next.pid && first.instanceId === next.instanceId &&
+        next.ticks > first.ticks && next.updatedAt > first.updatedAt);
+}
+
 function run(argv) {
     var root = argv[0], home = argv[1], force = argv.indexOf('--force') >= 0, fm = $.NSFileManager.defaultManager;
     if (!root || !home || root[0] !== '/' || home[0] !== '/') throw new Error('update_install');
-    function read(p) { return ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError($(p), $.NSUTF8StringEncoding, $())) || ''; }
+    function missing(v) { return v == null || (typeof v.isNil === 'function' && v.isNil()); }
+    function read(p) {
+        var data = $.NSString.stringWithContentsOfFileEncodingError($(p), $.NSUTF8StringEncoding, $());
+        return missing(data) ? '' : (ObjC.unwrap(data) || '').replace(/^\uFEFF/, '');
+    }
     function json(p) { try { return JSON.parse(read(p)); } catch (_) { return null; } }
     function write(p, v) {
         if (!$(JSON.stringify(v, null, 2)).writeToFileAtomicallyEncodingError($(p), true, $.NSUTF8StringEncoding, $())) throw new Error('update_install');
@@ -82,19 +102,29 @@ function run(argv) {
         try { p.launch; } catch (_) { throw new Error(failure); }
         var bytes = out.fileHandleForReading.readDataToEndOfFile;
         p.waitUntilExit;
-        if (Number(p.terminationStatus) !== 0) throw new Error(failure);
+        var code = Number(p.terminationStatus);
+        if (path === '/bin/ps' && code === 1 && Number(bytes.length) === 0) return '';
+        if (code !== 0) {
+            var error = new Error(failure);
+            error.exitCode = code;
+            throw error;
+        }
         return ObjC.unwrap($.NSString.alloc.initWithDataEncoding(bytes, $.NSUTF8StringEncoding)) || '';
     }
     function safe(path) {
         if (!path || path[0] !== '/' || /\/\.{1,2}(?:\/|$)/.test(path)) throw new Error('update_install');
         for (var p = path; p && p !== '/'; p = p.slice(0, p.lastIndexOf('/'))) {
             var attr = fm.attributesOfItemAtPathError($(p), $());
-            if (attr && !attr.isNil() && ObjC.unwrap(attr.objectForKey($.NSFileType)) === 'NSFileTypeSymbolicLink') throw new Error('update_install');
+            if (!missing(attr) && ObjC.unwrap(attr.objectForKey($.NSFileType)) === 'NSFileTypeSymbolicLink') throw new Error('update_install');
         }
         return path;
     }
     function sizeOf(path) {
-        return Number(ObjC.unwrap(fm.attributesOfItemAtPathError($(path), $()).objectForKey($.NSFileSize)));
+        var attr = fm.attributesOfItemAtPathError($(path), $());
+        if (missing(attr)) throw new Error('update_download');
+        var size = Number(ObjC.unwrap(attr.objectForKey($.NSFileSize)));
+        if (!Number.isSafeInteger(size) || size < 0) throw new Error('update_download');
+        return size;
     }
     function digest(path) {
         if (fm.isExecutableFileAtPath($('/usr/bin/shasum'))) return exec('/usr/bin/shasum', ['-a','256',path], 'update_checksum').split(/\s/)[0];
@@ -115,14 +145,21 @@ function run(argv) {
         return names;
     }
     function copy(from, to, names) {
-        var commands = [];
         names.concat(['payload.sha256']).forEach(function (name) {
-            var dest = safe(to + '/' + name), slash = name.lastIndexOf('/');
+            var dest = safe(to + '/' + name), temp = safe(dest + '.new-' + jobId), slash = name.lastIndexOf('/');
             mkdir(slash < 0 ? to : to + '/' + name.slice(0, slash));
-            exec('/bin/cp', ['-f', safe(from + '/' + name), dest], 'update_install');
-            if (/\.command$/.test(name)) commands.push(dest);
+            var existing = fm.attributesOfItemAtPathError($(dest), $());
+            if ((!missing(existing) && ObjC.unwrap(existing.objectForKey($.NSFileType)) !== 'NSFileTypeRegular') ||
+                fm.fileExistsAtPath($(temp))) throw new Error('update_install');
+            // A partial copy must never truncate a runnable portable command.
+            try {
+                exec('/bin/cp', ['-f', safe(from + '/' + name), temp], 'update_install');
+                if (/\.command$/.test(name)) exec('/bin/chmod', ['u+x', temp], 'update_install');
+                exec('/bin/mv', ['-f', temp, dest], 'update_install');
+            } finally {
+                if (fm.fileExistsAtPath($(temp))) fm.removeItemAtPathError($(temp), $());
+            }
         });
-        if (commands.length) exec('/bin/chmod', ['u+x'].concat(commands), 'update_install');
     }
 
     mkdir(safe(home));
@@ -133,19 +170,23 @@ function run(argv) {
     if (cache.blockedUntil > now && cache.blockedUntil <= now + 86400) return 'rate limited';
     if (!force && cache.nextCheck > now && cache.nextCheck <= now + 86400) return 'cached';
     var lock = $.NSDistributedLock.lockWithPath($(home + '/update.lock'));
+    if (missing(lock)) throw new Error('update_install');
     if (!lock.tryLock) {
-        var date = lock.lockDate, age = date && !date.isNil() ? -Number(date.timeIntervalSinceNow) : 0;
-        if (age < 600) return 'busy';
+        var date = lock.lockDate, age = missing(date) ? 0 : -Number(date.timeIntervalSinceNow);
+        if (!(age >= 600)) return 'busy';
         var owner = json(home + '/update-owner.json');
         if (owner && Number.isInteger(owner.pid) && owner.pid > 0) {
             try {
-                if (exec('/bin/ps', ['-ww','-p',String(owner.pid),'-o','command='], 'update_install').indexOf(owner.root + '/desktop/macos/Update.js') >= 0) return 'busy';
-            } catch (_) { /* No matching process. */ }
+                var line = exec('/bin/ps', ['-ww','-p',String(owner.pid),'-o','command='], 'update_install');
+                if (hasScript(line, owner.root + '/desktop/macos/Update.js')) return 'busy';
+            } catch (_) { return 'busy'; }
         }
+        var latestLock = lock.lockDate;
+        if (missing(latestLock) || !(-Number(latestLock.timeIntervalSinceNow) >= 600)) return 'busy';
         lock.breakLock;
         if (!lock.tryLock) return 'busy';
     }
-    var job = home + '/updates/' + ObjC.unwrap($.NSUUID.UUID.UUIDString), backup = job + '/backup';
+    var jobId = ObjC.unwrap($.NSUUID.UUID.UUIDString), job = home + '/updates/' + jobId, backup = job + '/backup';
     var files = [], oldFiles = [], swapped = false, candidate = null, options = null;
     cache.nextCheck = now + 21600;
     function status(s) { cache.status = s; write(home + '/updates.json', cache); }
@@ -175,14 +216,16 @@ function run(argv) {
     }
     function latest() {
         var best = null, path = job + '/releases.json';
-        for (var page = 1; page <= 10; page++) {
-            // Only use the presence of rel=next. Never follow arbitrary URLs from headers.
-            var headers = fetch(updates.api + '&page=' + page, path, 4194304);
-            var item = updates.select(json(path), best ? best.version : current, 'macos');
-            if (item) best = item;
-            if (!/^link:.*rel="next"/im.test(headers)) return best;
-        }
-        throw new Error('update_response');
+        try {
+            for (var page = 1; page <= 10; page++) {
+                // Only use the presence of rel=next. Never follow arbitrary URLs from headers.
+                var headers = fetch(updates.api + '&page=' + page, path, 4194304);
+                var item = updates.select(json(path), best ? best.version : current, 'macos');
+                if (item) best = item;
+                if (!/^link:.*rel="next"/im.test(headers)) return best;
+            }
+            throw new Error('update_response');
+        } finally { fm.removeItemAtPathError($(path), $()); }
     }
     function stop() {
         // control.command discards dead PIDs before we test ownership. ps must
@@ -191,28 +234,36 @@ function run(argv) {
         exec('/bin/sh', [control, 'status'], 'update_shutdown');
         var record = json(home + '/instance.json');
         if (!record) {
-            if (fm.fileExistsAtPath($(home + '/instance.json'))) throw new Error('update_shutdown');
+            if (fm.fileExistsAtPath($(home + '/instance.json')) || fm.fileExistsAtPath($(home + '/instance.lock'))) throw new Error('update_shutdown');
             return;
         }
         if (record.root !== root || !Number.isInteger(record.pid) || record.pid <= 0) throw new Error('update_shutdown');
-        if (exec('/bin/ps', ['-ww','-p',String(record.pid),'-o','command='], 'update_shutdown').indexOf(root + '/desktop/macos/Runtime.js') < 0) throw new Error('update_shutdown');
+        var line = exec('/bin/ps', ['-ww','-p',String(record.pid),'-o','command='], 'update_shutdown');
+        if (!hasScript(line, root + '/desktop/macos/Runtime.js')) throw new Error('update_shutdown');
         exec('/bin/sh', [control, 'stop'], 'update_shutdown');
-        if (fm.fileExistsAtPath($(home + '/instance.json'))) throw new Error('update_shutdown');
+        if (fm.fileExistsAtPath($(home + '/instance.json')) || fm.fileExistsAtPath($(home + '/instance.lock'))) throw new Error('update_shutdown');
     }
     function start(expected) {
-        var started = Date.now(), first = null, end = started + 35000;
-        exec('/bin/sh', [root + '/desktop/macos/run.command'], 'update_startup');
-        // Also support the older launcher when rolling back to a prior preview.
+        var started = Date.now(), first = null, timeout = null;
+        try { exec('/bin/sh', [root + '/desktop/macos/run.command'], 'update_startup'); }
+        catch (error) {
+            if (error.exitCode !== 124) throw error;
+            timeout = error;
+        }
+        // A slow Keychain prompt can outlast the shell launcher. Confirm the
+        // same launch is advancing before reporting success, including rollback.
+        var end = Date.now() + 30000;
         while (Date.now() < end) {
             var record = json(home + '/instance.json');
-            if (record && record.ready === true && record.root === root && record.version === expected &&
-                record.updatedAt >= started && Date.now() - record.updatedAt <= 3000 && record.pid > 0) {
-                if (first && first.pid === record.pid && first.instanceId === record.instanceId && first.ticks < record.ticks) return;
-                first = record;
+            if (advanced(first, record, root, expected, started, Date.now())) {
+                var line = exec('/bin/ps', ['-ww','-p',String(record.pid),'-o','command='], 'update_startup');
+                if (!hasScript(line, root + '/desktop/macos/Runtime.js')) throw new Error('update_startup');
+                return;
             }
+            if (record) first = record;
             $.NSThread.sleepForTimeInterval(0.25);
         }
-        throw new Error('update_startup');
+        throw timeout || new Error('update_startup');
     }
     function apply(source, names, obsolete) {
         if (options) {
@@ -270,12 +321,14 @@ function run(argv) {
     } catch (error) {
         var state = 'failed', reason = /^update_[a-z_]+$/.test(error.message) ? error.message : 'update_install';
         if (swapped) {
-            try { stop(); apply(backup, oldFiles, files); start(current); state = 'rolled_back'; }
-            catch (_) { state = 'recovery_required'; }
+            try {
+                if ((error.exitCode === 124 || error.exitCode === 130) && !json(home + '/instance.json')) throw error;
+                stop(); apply(backup, oldFiles, files); start(current); state = 'rolled_back';
+            } catch (_) { state = 'recovery_required'; }
+            cache.failedVersion = candidate.version;
         }
-        cache.failedVersion = candidate ? candidate.version : '';
         status(state === 'failed' ? reason : state);
-        write(job + '/result.json', {status:state, error:reason, backup:backup});
+        write(job + '/result.json', {status:state, error:reason, exitCode:error.exitCode, backup:backup});
         throw new Error(reason + ' (' + state + ')');
     } finally {
         try { fm.removeItemAtPathError($(home + '/update-owner.json'), $()); } finally { lock.unlock; }

@@ -5,7 +5,7 @@
 <p align="center">일한 시간을,<br><b>확실히 기록하세요.</b></p>
 
 <p align="center">
-  <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day005-v0.6.7"><img alt="버전 0.6.7" src="https://img.shields.io/badge/version-0.6.7-496844?labelColor=25372b"></a>
+  <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day005-v0.6.8"><img alt="버전 0.6.8" src="https://img.shields.io/badge/version-0.6.8-496844?labelColor=25372b"></a>
   <img alt="Windows beta" src="https://img.shields.io/badge/Windows-beta-496844?labelColor=25372b">
   <img alt="Web beta" src="https://img.shields.io/badge/Web-beta-496844?labelColor=25372b">
   <img alt="macOS preview" src="https://img.shields.io/badge/macOS-preview-caa67a?labelColor=25372b">
@@ -38,9 +38,9 @@ Day 005 of [Daily Odd Builds](https://daily-odd-builds-portal.web.app/). Windows
 
 데스크톱은 웹에서 만든 **같은 이메일 계정**으로 로그인합니다. Node, Flutter, .NET SDK나 Swift 개발 도구를 별도로 설치할 필요가 없습니다. 설치가 끝나면 내려받은 ZIP과 압축 해제 폴더를 지워도 됩니다. [자세한 설치·진단 안내](desktop/README.md)
 
-**0.6.7**부터 Mac에서 위젯이 시작 직후 종료되거나 응답하지 않으면 멈춘 단계를 알려 줍니다. 설치에 실패했다면 새 ZIP을 별도 폴더에 모두 풀어 주세요. 명령 창이 바로 닫히면 해당 폴더의 터미널에서 `/bin/sh ./Install.command`를 실행하세요. `/bin/sh ./Diagnose.command`로 별도 임시 폴더에서 진단할 수 있습니다. [진단 결과 찾기와 복구 안내](docs/release-0.6.7.md)
+**Mac 0.6.8**에서 시작 확인 시간이 지나면 Keychain 접근 요청과 메뉴 막대를 먼저 확인하세요. 새 위젯이 시작 중일 수 있어 이전 설치본이 있으면 복구할 수 있도록 함께 보관합니다. 설치에 실패했다면 새 ZIP을 별도 폴더에 모두 풀어 주세요. 명령 창이 바로 닫히면 해당 폴더의 터미널에서 `/bin/sh ./Install.command`를 실행하세요. `/bin/sh ./Diagnose.command`로 별도 임시 폴더에서 진단할 수 있습니다. [진단 결과 찾기와 복구 안내](docs/release-0.6.8.md)
 
-문서는 **0.6.7 릴리스** 기준입니다. 기존 웹·홍보 이미지는 0.6.1 기능 기준, 위젯·설정은 0.6.4 작업본의 예시이며 일부 설정 화면 안에는 0.6.2 표기가 남아 있습니다. 현재 배포본의 화면·실행 검증과 구분해 보세요. 공개 ZIP 버전은 다운로드 페이지에서 확인합니다. [이미지별 제작 기준](docs/README-MEDIA.md)
+문서는 **0.6.8 릴리스** 기준입니다. 기존 웹·홍보 이미지는 0.6.1 기능 기준, 위젯·설정은 0.6.4 작업본의 예시이며 일부 설정 화면 안에는 0.6.2 표기가 남아 있습니다. 현재 배포본의 화면·실행 검증과 구분해 보세요. 공개 ZIP 버전은 다운로드 페이지에서 확인합니다. [이미지별 제작 기준](docs/README-MEDIA.md)
 
 다운로드 페이지는 열거나 새로고침할 때 GitHub의 공개된 `day005-vX.Y.Z` 릴리스를 한 번 확인합니다. Windows·Mac 설치 ZIP과 `SHA256SUMS.txt`가 모두 업로드된 가장 높은 버전을 제공합니다. Git 커밋·태그만 올리거나 초안으로 저장한 릴리스는 반영되지 않습니다. 조회가 실패하면 페이지에 명시된 기존 버전과 GitHub 확인 링크를 표시합니다.
 
@@ -151,7 +151,7 @@ Day 005 of [Daily Odd Builds](https://daily-odd-builds-portal.web.app/). Windows
 - 기록 저장에는 인터넷 연결이 필요합니다. 완전한 오프라인 편집·병합은 지원하지 않습니다.
 - [개인정보처리방침](https://daily-odd-builds-portal.web.app/privacy/seongsilbbi)은 웹 화면과 앱 설정창 하단에서도 확인할 수 있습니다. 계정·전체 데이터 삭제 UI는 준비 중이며, 기록 삭제는 복원 가능한 삭제입니다.
 
-[이미지 출처와 재현 범위](docs/README-MEDIA.md) · [홍보 이미지와 프롬프트](docs/ARTWORK.md) · [릴리스와 체크섬](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day005-v0.6.7)
+[이미지 출처와 재현 범위](docs/README-MEDIA.md) · [홍보 이미지와 프롬프트](docs/ARTWORK.md) · [릴리스와 체크섬](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day005-v0.6.8)
 
 ## 만든놈
 
