@@ -179,3 +179,11 @@ ZIP·7z로 압축하고, 한 번에 또는 하나씩 풀어요.
 
 [Windows 설치판](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.13.0/Pogae-0.13.0-Setup-x64.exe) · [휴대판과 전체 다운로드](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.13.0) · [화면과 사용법](day-022-pogae/README.md) · [포털 상세](https://daily-odd-builds-portal.web.app/detail?id=day-2026-11-02)
 <!-- day022:end -->
+
+<!-- day023:start -->
+## Day 023 — 세트일지 · Set Journal
+
+지난번엔 몇 개 했더라? 오늘 적을 칸 옆에 지난 기록을 띄워 뒀습니다.
+
+[Android 8.0 이상 APK](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day023-set-journal-v1.1.0/SetJournal-1.1.0.apk) · [릴리스와 체크섬](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day023-set-journal-v1.1.0) · [화면과 사용법](day-023-set-journal/README.md) · [포털 상세](https://daily-odd-builds-portal.web.app/detail?id=day-2026-11-03)
+<!-- day023:end -->
