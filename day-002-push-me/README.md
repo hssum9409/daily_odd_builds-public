@@ -136,8 +136,6 @@ Safari/Chrome 일반 탭에서는 설치 안내가 먼저 나옵니다. 홈 화�
 
 <img src="docs/images/social-card.png" width="640" alt="미래의 나에게 딩동 — 콘서트 예매 알림을 소개하는 정사각 홍보 일러스트">
 
-이미 제작한 공유용 카드입니다. 알림 카드는 설명용 연출이며 실제 OS Push 수신 화면이 아닙니다. [이미지 제작과 검증 범위](docs/README-MEDIA.md)
-
 </details>
 
 ## 어떻게 만들었나요?
@@ -183,4 +181,4 @@ AI 슬롭 같다구요? 으쩌라구요
 
 이 폴더는 서비스 안내·홍보 이미지·개념 구조 설명입니다. 앱 원본·서버 원본·개발 Git 이력과 운영 설정은 제공하지 않습니다. 브라우저 실행에 필요한 컴파일된 클라이언트 파일은 웹서비스에서 내려받습니다.
 
-이미지에는 생성 연출과 실제 UI 예시가 함께 있습니다. [README-MEDIA](docs/README-MEDIA.md)와 [ARTWORK](docs/ARTWORK.md)를 확인하세요. 앱 소스의 MIT/오픈소스 배포를 뜻하지 않습니다. Google/Firebase 또는 Todoist의 공식 제품이 아닙니다.
+[README-MEDIA](docs/README-MEDIA.md)와 [ARTWORK](docs/ARTWORK.md)를 확인하세요. 앱 소스의 MIT/오픈소스 배포를 뜻하지 않습니다. Google/Firebase 또는 Todoist의 공식 제품이 아닙니다.

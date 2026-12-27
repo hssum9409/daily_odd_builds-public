@@ -13,8 +13,6 @@
 
 ![내 사이트에도 디시 인증 로그인 — 사용자 동의를 거쳐 외부 사이트에 연결하는 SSO와 계정 인증 API](docs/images/hero-20261027.webp)
 
-<p align="center"><sub>기능 소개용 생성 이미지입니다. 실제 화면 예시와 검증 범위는 아래에서 구분해 안내합니다.</sub></p>
-
 **디시인사이드 계정 소유권을 확인하고, 그 인증 결과를 외부 웹사이트의 회원 계정 연결과 로그인에 사용하는 비공식 웹서비스입니다.**
 
 사용자는 Google 또는 아이디·비밀번호로 로그인한 뒤 자신의 디시 계정을 연결합니다. 개발자는 기존 회원에게 디시 인증을 붙이거나, DC 인증 계정으로 로그인하는 기능을 제공할 수 있습니다.
@@ -27,8 +25,6 @@
 <summary>서비스 홍보 포스터 보기</summary>
 
 ![DC 계정 인증 SSO와 기존 회원의 인증 연결을 소개하는 홍보 포스터](docs/images/promo-cover.webp)
-
-서비스 소개용 생성 그래픽입니다. 실제 로그인·인증 성공 화면과 구분합니다.
 
 </details>
 
@@ -135,8 +131,6 @@ Client Secret은 본인 서버에만 저장하며 다운로드 예제에 포함�
 <!-- usage:end -->
 
 Flutter Web·Firebase Authentication·Firestore·Cloud Functions를 사용하고, 외부 SSO는 검증된 OIDC 라이브러리 `oidc-provider`를 기반으로 제공합니다. Google 로그인과 아이디·비밀번호 로그인은 함께 사용할 수 있습니다.
-
-새 hero는 **GPT-6 Astra / High 아트 작업자가 참고 이미지를 보고 내장 이미지 생성 도구를 직접 호출**해 만들었습니다. 기존 홍보·기능 이미지도 유지하며 실제 동작 캡처와 설명용 그래픽을 구분합니다. 작업자 설정은 이미지 backend의 모델·품질·과금 등급을 증명하지 않으며, 도구에 노출되지 않은 등급을 확인했다고 주장하지 않습니다.
 
 만든 사람 [hssum9409](https://github.com/hssum9409) · 다른 결과물은 [Daily Odd Builds](https://daily-odd-builds-portal.web.app/)에서 볼 수 있습니다.
 

@@ -22,8 +22,6 @@
 
 ![Codex Usage Monitor — 실제 Windows UI 렌더러와 지피쨩 아트로 구성한 소개 이미지](docs/images/hero.webp)
 
-<p align="center"><sub>기존 Windows 카드 렌더러와 예시 데이터로 만든 소개 이미지입니다. 신규 대시보드와는 디자인이 다릅니다.</sub></p>
-
 **Codex Pet 옆에 사용량·초기화권·잔여 크레딧·리셋 예고를 붙여두는 작은 모니터입니다.**
 
 한도 확인하러 창을 뒤적이는 수고를 조금 줄입니다. 한도 자체를 늘려주진 않습니다. 그건 저도 갖고 싶은 기능입니다.
@@ -116,7 +114,7 @@ Pet 추적에는 접근성 권한이 필요할 수 있습니다. 실제 권한 �
 
 ![Free, Plus, Pro 서버 응답을 가정한 Windows 표시 예시](docs/images/plans.png)
 
-실제 UI 렌더러에 샘플 데이터를 넣은 예시입니다. 플랜별 고정 혜택표나 현재 계정의 보장 한도가 아닙니다. 제공되는 window·초기화권·크레딧은 서버 응답에 따라 달라집니다.
+계정별 한도는 고정되어 있지 않습니다. 제공되는 window·초기화권·크레딧은 서버 응답에 따라 달라집니다.
 
 </details>
 
@@ -145,8 +143,6 @@ Pet 추적에는 접근성 권한이 필요할 수 있습니다. 실제 권한 �
 <summary>정사각 홍보 카드 보기</summary>
 
 <img src="docs/images/promotion-20261027.webp" width="640" alt="Codex Usage Monitor 정사각 홍보 일러스트">
-
-설명용 생성 일러스트이며 실제 OS 화면이나 계정 데이터 캡처가 아닙니다. [이미지 출처](docs/README-MEDIA.md)
 
 </details>
 

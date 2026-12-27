@@ -17,8 +17,6 @@
 
 ![모아뷰로 특갤 캐릭터들의 고양이 짤을 한 창에 펼쳐 보는 그림](media/hero.webp)
 
-*분할 보기를 설명하는 AI 팬아트입니다. [실제 0.8.1 화면과 출처](ARTWORK.md)도 확인할 수 있습니다.*
-
 **폴더에서 사진 한 장을 열면 같은 폴더에 있는 사진과 동영상을 방향키로 이어서 봅니다.**
 
 어제 저장한 고양이 짤 하나 찾는데 지피쨩은 핵심을 찔렀다고 하고, 클로쨩은 자러 가고, 잼쨩은 자기가 그려 왔습니다. 그록쨩, 넌 왜 진짜 고양이를 들고 와.
@@ -65,13 +63,9 @@ Get-FileHash .\MoaView-0.8.1-win-x64.zip -Algorithm SHA256
 
 ![오른쪽 위와 아래 칸을 하나로 합쳐 세로로 넓게 보는 순서](media/merge.webp)
 
-*병합 전후를 그린 설명 이미지입니다.*
-
 잼쨩이 그린 고양이를 좀 더 자세히 보려면 오른쪽 위 칸을 먼저 선택하세요. 오른쪽 두 칸 사이의 가로선 가운데에 마우스를 올려 **병합**을 누릅니다. 버튼 바깥의 선을 끌면 크기가 바뀝니다. 합친 칸을 우클릭하고 **분리**를 고르면 가려졌던 사진도 돌아옵니다.
 
 ![실제 모아뷰에서 왼쪽에 지피쨩과 클로쨩, 오른쪽에 고양이 그림을 든 잼쨩을 크게 띄운 모습](media/split-three.webp)
-
-*실제 Windows용 모아뷰 0.8.1의 분할 화면입니다. 화면 안의 짤은 시연용으로 만든 AI 팬아트입니다.*
 
 <details>
 <summary>병합하기 전의 실제 네 칸 보기</summary>
@@ -120,15 +114,13 @@ Get-FileHash .\MoaView-0.8.1-win-x64.zip -Algorithm SHA256
 모아뷰 자체 코드와 샘플에는 별도의 오픈소스 라이선스를 부여하지 않았습니다. 외부 구성 요소는 각각의 라이선스를 따릅니다. 앱의 `licenses` 폴더에서 고지문과 대응 소스를 확인하세요.
 
 <details>
-<summary>공유용 카드와 이미지 제작 기록</summary>
+<summary>공유 카드 보기</summary>
 
 ![고양이 짤과 특갤 캐릭터가 등장하는 모아뷰 공유 카드](media/promotion.webp)
 
-[팬아트 출처와 실제 화면 구분](ARTWORK.md)에서 그림의 출처와 제작 방법을 확인할 수 있습니다.
-
 </details>
 
-[상세 사용법](https://github.com/hssum9409/MoaView/blob/v0.8.1/README.md) · [성능 측정](https://github.com/hssum9409/MoaView/blob/v0.8.1/docs/PERFORMANCE.md) · [검증 범위](VERIFICATION.md) · [제작 토큰](TOKEN-USAGE.md)
+[상세 사용법](https://github.com/hssum9409/MoaView/blob/v0.8.1/README.md) · [성능 측정](https://github.com/hssum9409/MoaView/blob/v0.8.1/docs/PERFORMANCE.md) · [검증 범위](VERIFICATION.md) · [이미지 출처](ARTWORK.md) · [제작 토큰](TOKEN-USAGE.md)
 
 ## 만든놈
 
