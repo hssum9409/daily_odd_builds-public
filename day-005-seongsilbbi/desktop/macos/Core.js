@@ -1,7 +1,17 @@
 // Pure calculation and protocol helpers. No globals are installed by eval.
 (function () {
     function duration(ms, seconds) { var s = Math.floor(Math.max(0, ms) / 1000); function p(n) { return String(n).length < 2 ? '0' + n : String(n); } return p(Math.floor(s / 3600)) + ':' + p(Math.floor(s / 60) % 60) + (seconds ? ':' + p(s % 60) : ''); }
-    function date(ms, zone) { return new Intl.DateTimeFormat('en-CA', { timeZone: zone || 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms); }
+    function date(ms, zone) {
+        // The API requires yyyy-MM-dd. ICU can change the order and separator of en-CA.
+        var formatter = new Intl.DateTimeFormat('en-US', { timeZone: zone || 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
+        if (typeof formatter.formatToParts === 'function') {
+            var parts = {};
+            formatter.formatToParts(ms).forEach(function (p) { parts[p.type] = p.value; });
+            return parts.year + '-' + parts.month + '-' + parts.day;
+        }
+        var fields = formatter.format(ms).match(/\d+/g);
+        return fields[2] + '-' + fields[0] + '-' + fields[1];
+    }
     function view(snapshot, now) {
         var state = snapshot.state, today = date(now, state.timeZone), activeDay = snapshot.activeDay;
         var active = activeDay && activeDay.segments.filter(function (s) { return s.id === state.segmentId && s.deletedAt === null; })[0];
@@ -29,11 +39,11 @@
     function design(saved, themes) {
         saved = saved || {};
         var theme = /^(cream|dark|custom)$/.test(saved.theme) ? saved.theme : 'cream';
-        var legacy = !saved.theme && (saved.color || saved.text);
+        var legacy = !saved.theme && (typeof saved.color === 'string' || typeof saved.text === 'string');
         // Move untouched old defaults to cream, but never discard a custom palette.
-        if (legacy && ((saved.color || '#202020').toUpperCase() !== '#202020' || (saved.text || '#F8F8F8').toUpperCase() !== '#F8F8F8')) theme = 'custom';
+        if (legacy && (valid(saved.color, '#202020') !== '#202020' || valid(saved.text, '#F8F8F8') !== '#F8F8F8')) theme = 'custom';
         var base = themes[theme === 'dark' ? 'dark' : 'cream'], alpha = appearance(saved);
-        function valid(value, fallback) { return /^#[0-9a-f]{6}$/i.test(value || '') ? value.toUpperCase() : fallback; }
+        function valid(value, fallback) { return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toUpperCase() : fallback; }
         var result = { theme: theme, color: theme === 'custom' ? valid(saved.color, base.color) : base.color, text: theme === 'custom' ? valid(saved.text, base.text) : base.text, opacityIdle: alpha.idle, opacityHover: alpha.hover, autoText: true, showStatus: false, showRest: false, showTitle: false, pinned: true };
         ['autoText', 'showStatus', 'showRest', 'showTitle', 'pinned'].forEach(function (key) { if (typeof saved[key] === 'boolean') result[key] = saved[key]; });
         ['x', 'y'].forEach(function (key) { if (typeof saved[key] === 'number' && isFinite(saved[key])) result[key] = saved[key]; });

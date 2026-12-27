@@ -1,4 +1,4 @@
-# Day 005 · 성실삐🤖 0.6.6
+# Day 005 · 성실삐🤖 0.6.7
 
 대시보드 주소: https://bbi.hssum.kr/ (기존 Firebase 프로젝트와 기록 유지).
 
@@ -40,7 +40,7 @@ Day 1의 작은 프레임을 유지하면서 승인된 A 시안을 기본 **크�
 
 ## GitHub 업데이트
 
-공개 배포: https://bbi.hssum.kr/download / [Day 005 릴리스](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day005-v0.6.6).
+공개 배포: https://bbi.hssum.kr/download / [Day 005 릴리스](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day005-v0.6.7).
 
 Day 1의 GitHub 공개 릴리스 업데이트를 참고했습니다. 성실삐의 `day005-v` 태그와 OS별 업데이트 ZIP만 선택합니다. **자동 설치는 기본 꺼짐**이며 새 버전이 있으면 설치 여부를 확인합니다. 만든놈 탭에서 자동 설치를 켜거나 **지금 업데이트 확인**을 누릅니다. 기본 확인 주기는 6시간이며 GitHub 요청 한도에 걸리면 유예합니다. 업데이트 도우미는 업무 기록이나 Firebase 로그인 정보를 GitHub로 보내지 않습니다.
 
@@ -87,6 +87,18 @@ sh Install.command --startup
 
 Mac 설치 및 프로필 기본 경로는 `~/Library/Application Support/DailyOddBuilds/WorklogScripts`이며 앱 파일은 그 아래 `app/`에 있습니다. 토큰과 저장 대기 요청은 Keychain에 저장합니다. 일반 디자인은 `widget.json`, 시작 오류는 비공개 프로필의 `startup.log`에 남깁니다. 자격 증명을 curl 인자로 넣지 않습니다. 터미널을 종료해도 실행되도록 표준 입출력을 분리합니다.
 
+압축을 푼 폴더에서 `Start.command`, `Show.command`, `Update.command`를 실행하면 설치 기록을 확인해 설치된 앱을 먼저 사용합니다. 설치본이 없으면 해당 폴더의 앱을 사용합니다. 이미 실행 중인 위젯은 `Start.command`로 다시 표시할 수 있습니다.
+
+### Mac에서 명령이 끝나지 않거나 위젯이 보이지 않을 때
+
+0.6.7부터 설치가 실패했을 때 이전 버전의 복원을 시도하고, 종료되거나 응답하지 않는 위젯을 구분해 안내합니다.
+
+1. 설치용 ZIP 전체를 새 폴더에 풀고, 폴더 안의 `Install.command`와 `desktop`, `config`, `payload.sha256`이 함께 있는지 확인하세요. 파일을 한 개만 옮기거나 이전 폴더에 덮어 풀면 설치 검사를 통과하지 못할 수 있습니다.
+2. 터미널이 열리기 전에 macOS가 차단했다면 [Apple의 안전한 앱 실행 안내](https://support.apple.com/ko-kr/102445)를 확인하세요. 보안 설정을 끄거나 격리 속성을 일괄 삭제하지 마세요. 이 프리뷰는 Mac에서 서명·공증을 검증하지 않았습니다.
+3. 실행 권한이 사라졌거나 터미널이 바로 닫히면 출처를 확인한 ZIP의 압축 해제 폴더에서 터미널을 열고 `/bin/sh Install.command`를 실행하세요. 시작 확인 중에는 Keychain 접근 요청이 표시되는지 확인하세요. 기존 버전이 종료되지 않으면 메뉴 막대에서 성실삐의 **종료**를 선택한 뒤 다시 시도하세요.
+4. 설치가 중단되면 괄호 안의 단계와 `[Worklog]` 표시를 확인하세요. `manifest`와 `checksum`은 파일 목록과 내용, `stop`은 기존 앱 종료, `launch`는 새 위젯 시작, `login-item`은 로그인 시 실행 등록 단계입니다. 이전 버전을 다시 실행했다면 실패한 시도의 로그는 `startup.previous.log`로 옮겨집니다.
+5. `/bin/sh Diagnose.command`는 별도 임시 폴더에서 진단합니다. 창이 닫힌 뒤에는 Finder의 **이동 → 폴더로 이동**에서 `~/Library/Logs/DailyOddBuilds/WorklogScripts/`를 열어 최신 `last-diagnosis.json`을 확인하세요. 이 요약에는 실패 단계와 코드만 남기고 사용자 경로와 원본 로그는 담지 않습니다. 직접 `WORKLOG_VERIFY_OUTPUT`을 지정했다면 해당 폴더의 `verification.json`에만 요약을 남깁니다. 실패를 알릴 때 사용자 폴더 전체, 계정 정보, 원본 로그를 공개 게시물에 첨부하지 마세요.
+
 설치 도구는 패키지 해시·경로·소유권을 확인하고, 실행 중이면 프로세스 종료를 기다린 뒤 폴더를 교체합니다. 새 버전의 준비 신호를 확인하지 못하면 이전 폴더를 복구합니다.
 
 ## 검증기
@@ -131,7 +143,7 @@ Windows 패키지의 `Diagnose.cmd`, Mac 패키지의 `sh Diagnose.command`는 *
 
 일반 설치를 마치면 앱을 실행해 시작 프로그램 등록 여부를 묻습니다. 등록하지 않은 상태에서는 앱을 시작할 때마다 다시 묻습니다. `등록하기`를 승인하면 Windows의 현재 사용자 Run 항목 또는 Mac의 사용자 LaunchAgent에 등록하며, 이후에는 묻지 않습니다. `다시는 묻지 않음`도 이후 질문을 생략합니다. `나중에` 또는 안내 창 닫기는 다음 실행 때 다시 묻습니다. 선택은 기기의 `startup-settings.json`에 저장하며 계정 로그인·동기화와 무관합니다. 앱이 자동 실행되어도 업무 기록은 직접 시작해야 합니다. 등록 완료 후 OS에서 시작 항목을 끄더라도 앱은 임의로 다시 켜지 않습니다.
 
-`-Startup` / `--startup`은 명령줄에서 직접 등록을 승인하는 옵션입니다. 진단·격리 설치에서는 실제 시작 프로그램을 바꾸거나 안내를 표시하지 않습니다. 배포 ZIP과 체크섬은 Day 005의 0.6.6 공개 릴리스에서 제공합니다.
+`-Startup` / `--startup`은 명령줄에서 직접 등록을 승인하는 옵션입니다. 진단·격리 설치에서는 실제 시작 프로그램을 바꾸거나 안내를 표시하지 않습니다. 배포 ZIP과 체크섬은 Day 005의 0.6.7 공개 릴리스에서 제공합니다.
 
 
 0.6.4: 좌측 위 조작은 Day 1의 HoverPill 크기 22px, 글자 15px, `×` / `···`, 배치와 모양을 가져왔습니다. 색만 현재 크림·차콜 팔레트에 맞추며, 본체의 불투명도와 분리해 표시합니다.
