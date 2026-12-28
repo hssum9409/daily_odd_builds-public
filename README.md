@@ -187,3 +187,9 @@ ZIP·7z로 압축하고, 한 번에 또는 하나씩 풀어요.
 
 [Android 8.0 이상 APK](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day023-set-journal-v1.1.0/SetJournal-1.1.0.apk) · [릴리스와 체크섬](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day023-set-journal-v1.1.0) · [화면과 사용법](day-023-set-journal/README.md) · [포털 상세](https://daily-odd-builds-portal.web.app/detail?id=day-2026-11-03)
 <!-- day023:end -->
+
+<!-- day024:start -->
+## Day 024 — 키담 · Keydam
+
+Android 14 이상 · 데스크톱 Chrome 116 이상 · **미배포** (다운로드 없음)
+<!-- day024:end -->
