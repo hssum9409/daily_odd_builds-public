@@ -12,12 +12,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.17.0"><img alt="버전 0.17.0" src="https://raw.githubusercontent.com/hssum9409/daily_odd_builds-public/main/day-022-pogae/media/badge/version-0.17.0-teal.svg"></a>
+  <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.17.1"><img alt="버전 0.17.1" src="https://raw.githubusercontent.com/hssum9409/daily_odd_builds-public/main/day-022-pogae/media/badge/version-0.17.1-teal.svg"></a>
   <img alt="Windows 10 1809 이상 및 11 x64용" src="https://raw.githubusercontent.com/hssum9409/daily_odd_builds-public/main/day-022-pogae/media/badge/windows-x64.svg">
   <img alt="자체 소스 비공개" src="https://raw.githubusercontent.com/hssum9409/daily_odd_builds-public/main/day-022-pogae/media/badge/source-private.svg">
 </p>
 
-<p align="center"><b><a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.0/Pogae-0.17.0-Setup-x64.exe">설치판 받기 →</a></b> · <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.0/Pogae-0.17.0-win-x64.zip">휴대판 ZIP</a> · <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.0/SHA256SUMS.txt">SHA-256</a></p>
+<p align="center"><b><a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/Pogae-0.17.1-Setup-x64.exe">설치판 받기 →</a></b> · <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/Pogae-0.17.1-win-x64.zip">휴대판 ZIP</a> · <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/SHA256SUMS.txt">SHA-256</a></p>
 
 ![포개 — 초록색 표지의 노란 지퍼가 열리며 포개져 있던 여행 사진과 문서가 펼쳐집니다](media/hero-compress-extract.webp)
 
@@ -29,16 +29,16 @@ Daily Odd Builds Day 022 · 2026-11-02 기록 · Windows x64 · 한국어
 
 ## 빠른 시작
 
-1. [설치판](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.0/Pogae-0.17.0-Setup-x64.exe)을 실행합니다. 현재 사용자용이며 별도 .NET 설치가 필요 없습니다. **파일 연결**은 건너뛰어도 됩니다.
+1. [설치판](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/Pogae-0.17.1-Setup-x64.exe)을 실행합니다. 현재 사용자용이며 별도 .NET 설치가 필요 없습니다. **파일 연결**은 건너뛰어도 됩니다.
 2. **새로 압축**(`Ctrl+N`)에서 파일과 폴더를 추가합니다. ZIP, 7z, RAR 등에서 형식을 고르고 저장 위치를 확인한 뒤 **압축 시작**을 누르세요.
 3. 받은 압축 파일은 `Ctrl+O`로 열고 **압축 풀기**(`Ctrl+E`)를 누르세요. 선택한 항목이 있으면 그 항목만, 없으면 전체를 풉니다. **미리보기**에서 저장 위치와 같은 이름의 파일을 확인하고 **풀기 시작**을 누르세요.
 
-**설치 파일과 앱은 코드 서명이 없습니다.** 내려받은 파일의 SHA-256을 [대조표](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.0/SHA256SUMS.txt)에서 같은 이름의 값과 비교하세요. [검증 방법과 시험 환경](VERIFICATION.md)을 함께 적었습니다.
+**설치 파일과 앱은 코드 서명이 없습니다.** 내려받은 파일의 SHA-256을 [대조표](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/SHA256SUMS.txt)에서 같은 이름의 값과 비교하세요. [검증 방법과 시험 환경](VERIFICATION.md)을 함께 적었습니다.
 
 <details>
 <summary>휴대판, 파일 연결과 제거 방법</summary>
 
-- [휴대판 ZIP](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.0/Pogae-0.17.0-win-x64.zip) 전체를 **새 로컬 폴더**에 풀고 `Pogae.exe`를 실행하세요. 실행 파일과 DLL, `Licenses` 폴더를 함께 둡니다. 설치판 폴더와 섞지 마세요. 두 버전은 같은 사용자의 설정을 공유합니다.
+- [휴대판 ZIP](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/Pogae-0.17.1-win-x64.zip) 전체를 **새 로컬 폴더**에 풀고 `Pogae.exe`를 실행하세요. 실행 파일과 DLL, `Licenses` 폴더를 함께 둡니다. 설치판 폴더와 섞지 마세요. 두 버전은 같은 사용자의 설정을 공유합니다.
 - 설치 중 **ZIP · 7Z · RAR 추가**를 누르거나 ALZ·EGG를 포함한 56개 확장자 중 원하는 항목만 고릅니다. ‘연결 프로그램’에 포개가 추가됩니다. 두 번 클릭했을 때 열릴 앱은 **Windows 기본 앱 설정**에서 직접 선택하세요.
 - 포개 설정에서 기본 앱으로 지정되지 않은 형식만 보거나, 어느 위치의 포개가 연결됐는지 확인할 수 있습니다. 휴대판을 옮기기 전에는 그 위치에서 등록한 연결과 탐색기 메뉴를 해제하세요.
 - 설치판은 포개를 닫고 Windows 설정의 **앱 → 설치된 앱**에서 제거합니다. 개인 설정과 사용자의 압축 자료는 남습니다.
@@ -58,20 +58,25 @@ Daily Odd Builds Day 022 · 2026-11-02 기록 · Windows x64 · 한국어
 
 ## 예전 ZIP을 열었더니 한글이 깨져요
 
-ZIP과 ALZ를 열면 포개가 파일명에 맞는 인코딩을 자동으로 찾습니다. 그래도 이름이 낯설다면 오른쪽 아래 **인코딩 비교**를 눌러 보세요.
+ZIP이나 ALZ를 열면 **파일명 인코딩**은 **자동**으로 시작합니다. 포개가 한글을 알아보면 목록 위에 **자동 · 한국어 (949)**처럼 표시됩니다.
 
-![참석 명단과 모임 안내문을 한국어 949 등 여러 방식으로 읽어 비교하는 화면](media/encoding-017.png)
+![연말 모임 ZIP을 열자 모임 안내문과 참석 명단이 한글로 보이고, 목록 위에 자동 · 한국어 (949)가 표시된 화면](media/encoding-0171.png)
 
-1. **자동 찾기 후보**에서 자주 받는 파일에 맞춰 여러 개를 체크하세요. 기본 8개를 그대로 쓰거나, **동아시아**를 눌러 일본어 EUC-JP와 중국어 GB18030도 한꺼번에 고를 수 있습니다.
-2. ‘참석 명단.txt’처럼 이름이 제대로 보이는 행을 고르고 **다시 열기**를 누르세요. 원본은 그대로입니다.
-3. 압축 파일이 열리지 않는다면 **설정 → ZIP·ALZ 파일명 인코딩**에서 먼저 지정하세요. 텍스트 미리보기에서도 인코딩을 바꿀 수 있습니다.
+1. 파일명이 깨져 보이면 목록 위의 **파일명 인코딩**에서 한국어(949), 일본어(932) 등 다른 방식을 골라 보세요. 선택할 때마다 **바로 아래 파일 목록**에서 바뀐 이름을 확인할 수 있습니다.
+2. 이름이 제대로 보이면 **압축 풀기**를 누르세요. 이미 압축 풀기나 미리보기에 들어왔다면 그 자리에서도 바꿀 수 있습니다. 저장할 이름과 같은 이름의 파일을 다시 확인한 뒤 **풀기 시작**을 누르세요.
+
+![압축 풀기에서 한국어 (949)를 선택하자 예상 위치에 준비물.txt가 표시된 화면](media/unpack-encoding-0171.png)
+
+선택한 인코딩은 지금 열어 둔 압축 파일에만 적용됩니다. 원본은 바뀌지 않고, 다음 ZIP이나 ALZ는 다시 **자동**으로 열립니다.
 
 <details>
-<summary>자동으로 찾을 수 있는 인코딩 18가지 보기</summary>
+<summary>자동으로 찾을 인코딩을 여러 개 고르려면</summary>
 
-![UTF-8과 한국어, 일본어, 중국어 인코딩 7개가 선택된 자동 찾기 후보 창](media/candidate-set-017.png)
+**설정 → 자동으로 찾을 인코딩**에서 18가지 중 자주 쓰는 항목을 고르세요. 처음에는 8개가 선택돼 있습니다. **동아시아**를 누르면 일본어 EUC-JP와 중국어 GB18030도 포함됩니다.
 
-파일에 명시된 유니코드 정보가 우선합니다. 짧은 이름이나 여러 인코딩이 섞인 파일은 자동으로 구분하기 어렵습니다. 자동 찾기를 쓸 때는 후보를 하나 이상 선택하세요.
+![자동으로 찾을 인코딩 18가지 중 기본 8가지가 선택된 설정 화면](media/encoding-settings-0171.png)
+
+파일에 명시된 유니코드 정보가 우선합니다. 짧은 이름이나 여러 인코딩이 섞인 파일은 자동으로 구분하기 어렵습니다. 텍스트 내용은 미리보기에서 따로 인코딩을 바꿀 수 있습니다.
 
 </details>
 
@@ -79,7 +84,7 @@ ZIP과 ALZ를 열면 포개가 파일명에 맞는 인코딩을 자동으로 찾
 
 사진과 문서를 한 번 풀었는데 수정본이 또 왔습니다. **압축 풀기 → 미리보기**에서 **SHA-256으로 내용 대조**를 누르세요. 크기가 같아도 내용이 달라진 파일을 구분합니다.
 
-![참석 명단은 건너뛰고 내용이 달라진 안내문과 준비물은 새 이름으로 저장할 준비가 된 화면](media/compare-files-017.png)
+![참석 명단은 건너뛰고 내용이 달라진 안내문과 준비물은 새 이름으로 저장할 준비가 된 화면](media/compare-files-0171.png)
 
 **동일한 파일 모두 건너뛰기**를 누르고, 바뀐 파일은 새 이름으로 저장하거나 기존 파일을 바꾸세요. 여러 줄을 골라 한 번에 지정해도 됩니다. 작업 공간에는 건너뛸 항목까지 임시로 풀 때 쓸 공간이 포함됩니다.
 
@@ -96,7 +101,7 @@ ZIP과 ALZ를 열면 포개가 파일명에 맞는 인코딩을 자동으로 찾
 
 ## 같은 파일을 끌어도 할 일이 다르니까
 
-![압축 파일을 열어 둔 창에 파일을 끌어놓을 때 열기, 현재 파일에 추가, 새 압축을 나눠 보여 주는 화면](media/drop.png)
+![압축 파일을 열어 둔 창에 파일을 끌어놓을 때 열기, 현재 파일에 추가, 새 압축을 나눠 보여 주는 화면](media/drop-0171.png)
 
 열어 둔 ZIP에 문서 한 장을 빠뜨렸다면 **현재 파일에 추가**에 놓으세요. 바뀐 결과는 사본으로 저장합니다. 새 묶음을 만들 땐 **새 압축**으로 끌어 놓습니다. 끌어온 내용에 따라 가능한 작업이 달라집니다.
 
@@ -129,7 +134,7 @@ ZIP과 ALZ를 열면 포개가 파일명에 맞는 인코딩을 자동으로 찾
 
 ZIP과 7z에 암호를 걸면 AES-256으로 암호화합니다. ZIP에서는 파일 이름이 보이며 새 암호는 출력 가능한 ASCII 문자로 제한됩니다. **한글 암호나 파일명 보호가 필요하면 7z**를 고르고, 파일 이름을 가리려면 **파일명도 암호화**를 켜세요.
 
-**“RAR로 보내 주세요.”** 이럴 땐 **새로 압축 → 형식 → RAR**을 고르세요. 포개는 RAR5 파일을 만들고 내용을 검사한 뒤 저장합니다. 암호를 걸거나 여러 조각으로 나누려면 ZIP 또는 7z를 선택하세요.
+**“RAR로 보내 주세요.”** 이럴 땐 **새로 압축 → 형식 → RAR**을 고르세요. 포개는 RAR5 파일을 만들고 내용을 검사한 뒤 저장합니다. 암호를 걸거나 여러 조각으로 나누려면 ZIP 또는 7z를 선택하세요. RAR을 만들 때 `OpenRAR -6` 오류가 나면 저장할 폴더의 경로를 짧게 바꿔 보세요.
 
 <p align="center">
   <img src="media/create-rar-017.png" width="612" alt="제주 여행 사진 두 장과 일정표를 제주 여행.rar로 묶는 새로 압축 창. RAR 형식에서는 암호와 분할이 꺼집니다.">
@@ -143,7 +148,7 @@ TAR, TAR.GZ, TAR.XZ, TAR.BZ2, TAR.ZST 등으로도 묶을 수 있습니다. 구�
 
 받아 둔 `.alz`나 `.egg` 파일을 포개로 열면 폴더 안을 살펴보고 필요한 파일만 꺼낼 수 있습니다. 탐색기의 **연결 프로그램**에도 두 형식을 등록할 수 있습니다.
 
-- **ALZ**는 암호가 없는 단일 파일 중 무압축·Deflate 방식을 지원합니다. 한글 이름이 깨지면 **인코딩 비교**에서 한국어(949) 행을 확인하세요.
+- **ALZ**는 암호가 없는 단일 파일 중 무압축·Deflate 방식을 지원합니다. 한글 이름이 깨지면 목록 위 **파일명 인코딩**에서 한국어(949)를 골라 보세요.
 - **분할 EGG**는 `.vol1.egg`, `.vol2.egg` 등 모든 조각을 같은 폴더에 모으세요. 솔리드 EGG는 파일 하나를 꺼낼 때도 전체 데이터를 읽고 검사합니다.
 - **암호가 걸린 EGG**는 항목을 열 때 암호를 입력하세요. 파일명이 암호화됐거나 암호화된 항목이 여러 블록에 걸친 경우, 암호화된 솔리드 EGG는 지원하지 않습니다.
 
@@ -179,7 +184,7 @@ TAR, TAR.GZ, TAR.XZ, TAR.BZ2, TAR.ZST 등으로도 묶을 수 있습니다. 구�
 
 포개에서 ZIP을 열고 **썸네일**로 바꿉니다. 그럴듯한 사진에 스페이스바를 누르고 방향키로 넘기다가, 딱 한 장 건졌으면 **이 파일 풀기**를 누르면 됩니다. 파일명이 기억나면 `Ctrl+F`로 폴더 안까지 검색하세요.
 
-![어두운 테마에서 ZIP 안의 색상 견본 1,440장을 썸네일로 펼친 포개 화면](media/thumbnails-dark.png)
+![어두운 테마에서 ZIP 안의 색상 견본 1,440장을 썸네일로 펼친 포개 화면](media/thumbnails-dark-0171.png)
 
 목록, 아이콘, 썸네일 중 하나를 고릅니다. 보이는 이미지부터 읽습니다. 사진이 많은 폴더에서만 썸네일 전환을 제안하도록 설정할 수도 있습니다. 화면은 Windows 테마를 따르거나 밝게·어둡게 고정할 수 있습니다.
 
@@ -206,7 +211,7 @@ Windows 10 1809 이상 및 Windows 11 x64용입니다. Windows 11 Pro x64 한 �
 
 포개의 자체 소스와 개발 이력은 비공개입니다. ALZ·EGG를 풀 때는 EggDotNet을, RAR5를 만들 때는 OpenRAR을 사용합니다. 외부 구성 요소는 각각의 라이선스를 따릅니다. 변경한 7-Zip의 소스와 재빌드 자료는 배포본 안의 `Licenses/7-Zip`에 있습니다. 자세한 내용은 함께 제공하는 `THIRD-PARTY.md`를 참고하세요.
 
-[전체 다운로드](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.17.0) · [검증 범위와 파일 해시](VERIFICATION.md) · [제작 토큰](TOKEN-USAGE.md)
+[전체 다운로드](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.17.1) · [검증 범위와 파일 해시](VERIFICATION.md) · [제작 토큰](TOKEN-USAGE.md)
 
 ## 만든놈
 

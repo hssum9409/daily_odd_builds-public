@@ -177,7 +177,7 @@ Chrome 웹 스토어 설치 · Windows Chrome 검증 · 확장·오류 서버 �
 
 다양한 형식으로 압축하고, 한 번에 또는 하나씩 풀어요.
 
-[Windows 설치판](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.0/Pogae-0.17.0-Setup-x64.exe) · [휴대판과 전체 다운로드](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.17.0) · [화면과 사용법](day-022-pogae/README.md) · [포털 상세](https://daily-odd-builds-portal.web.app/detail?id=day-2026-11-02)
+[Windows 설치판](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/Pogae-0.17.1-Setup-x64.exe) · [휴대판과 전체 다운로드](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.17.1) · [화면과 사용법](day-022-pogae/README.md) · [포털 상세](https://daily-odd-builds-portal.web.app/detail?id=day-2026-11-02)
 <!-- day022:end -->
 
 <!-- day023:start -->

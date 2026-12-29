@@ -1,11 +1,11 @@
-# 포개 0.17.0 배포 파일과 확인 범위
+# 포개 0.17.1 배포 파일과 확인 범위
 
-[포개 전용 릴리즈](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.17.0)에서 설치판 또는 휴대판을 받으세요. 아래 두 파일과 [SHA256SUMS.txt](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.0/SHA256SUMS.txt)를 첨부했습니다. GitHub가 별도로 만드는 저장소 압축본에는 포개의 실행 파일이나 자체 소스가 들어 있지 않습니다.
+[포개 전용 릴리즈](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.17.1)에서 설치판 또는 휴대판을 받으세요. 아래 두 파일과 [SHA256SUMS.txt](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/SHA256SUMS.txt)를 첨부했습니다. GitHub가 별도로 만드는 저장소 압축본에는 포개의 실행 파일이나 자체 소스가 들어 있지 않습니다.
 
 | 파일 | 바이트 |
 | --- | ---: |
-| [Pogae-0.17.0-Setup-x64.exe](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.0/Pogae-0.17.0-Setup-x64.exe) | 73,024,998 |
-| [Pogae-0.17.0-win-x64.zip](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.0/Pogae-0.17.0-win-x64.zip) | 72,258,734 |
+| [Pogae-0.17.1-Setup-x64.exe](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/Pogae-0.17.1-Setup-x64.exe) | 73,037,347 |
+| [Pogae-0.17.1-win-x64.zip](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/Pogae-0.17.1-win-x64.zip) | 72,270,165 |
 
 ## 받은 파일 대조
 
@@ -14,13 +14,13 @@
 처음 설치한다면 실행 전에 받은 폴더에서 PowerShell로 해당하는 한 줄을 실행하세요. 표시되는 Hash 값을 파일 이름에 맞춰 비교합니다. 영문 대소문자는 무시해도 됩니다.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Pogae-0.17.0-Setup-x64.exe
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Pogae-0.17.0-win-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Pogae-0.17.1-Setup-x64.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Pogae-0.17.1-win-x64.zip
 ```
 
 ```text
-254b74d3d8bdab0b72428220422337c9b62253afe9d8c3c8ae2f527574f0cdec  Pogae-0.17.0-Setup-x64.exe
-43a958239b8366b28d49553bea96476e8d26644cd20b5a13da15e837683cd457  Pogae-0.17.0-win-x64.zip
+9ff866ac2ce70e285ae1a0aab2a1f19db608ad6d02bc289d1afb4ae8d7816a54  Pogae-0.17.1-Setup-x64.exe
+9b923ecac1add640747646aae944c39c2c9eb16931eff1e3a13482c8e55a4088  Pogae-0.17.1-win-x64.zip
 ```
 
 해시 목록의 `Pogae/`로 시작하는 네 항목은 휴대판 안의 앱과 작업 프로세스, `7z.dll`과 `openrar.dll`입니다. 파일의 값이 다르면 실행하지 마세요. 설치 파일과 앱에는 코드 서명이 없습니다.
@@ -30,7 +30,8 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\Pogae-0.17.0-win-x64.zip
 2026년 12월 29일 Windows 11 Pro x64 한 대에서 실행했습니다.
 
 - **배포 파일** — 휴대판 파일 33개를 원본과 대조했습니다. 설치판, 휴대판과 그 안의 실행 파일·모듈 4개를 포개에서 검사해 배포 목록 6개와 모두 일치했습니다.
-- **설치 시험** — 이 PC의 기존 설치를 보존하기 위해 시험용 설치 식별자와 별도 폴더를 썼습니다. 배포용과 같은 휴대판 ZIP을 사용했고 두 설치 파일의 압축 데이터 구간 70,169,293바이트가 일치했습니다. 시험용으로 신규 설치, 0.14.0에서 업그레이드, 이전 버전 덮어쓰기 거부, 손상 복구, 제거와 사용자 파일 보존을 확인했습니다. 설치한 앱으로 한글과 공백이 포함된 ZIP·CBZ·7z·TAR.GZ·RAR·RAR5·ALZ·EGG 예제를 열었습니다.
+- **설치 시험** — 이 PC의 기존 설치를 보존하기 위해 시험용 설치 식별자와 별도 폴더를 썼습니다. 배포용과 같은 휴대판 ZIP을 사용했고 두 설치 파일의 압축 데이터 구간 70,181,647바이트가 일치했습니다. 시험용으로 신규 설치, 0.17.0에서 업그레이드, 이전 버전 덮어쓰기 거부, 손상 복구, 제거와 사용자 파일 보존을 확인했습니다. 설치한 앱으로 한글과 공백이 포함된 ZIP·CBZ·7z·TAR.GZ·RAR·RAR5·ALZ·EGG 예제를 열었습니다.
+- **파일명 목록** — 자동으로 열기, 목록에서 직접 선택, 새 파일을 열 때 자동으로 돌아가기, 선택한 항목과 폴더 유지, 저장할 이름과 충돌 목록 갱신을 확인했습니다. 좁은 창과 어두운 테마에서도 시험했습니다.
 - **인코딩** — 7가지 인코딩으로 만든 ZIP 파일명 표본 91건과 ALZ 7묶음을 자동으로 읽었습니다. 18가지 인코딩을 직접 지정한 ZIP·ALZ 36건도 이름과 꺼낸 내용이 일치했습니다. 이 숫자는 준비한 표본에 한합니다. 짧은 이름과 인코딩이 섞인 자료는 직접 확인하세요.
 - **작업 관리** — 여러 조각 누락, 검사 목록 저장과 누락·불일치 표시, 크기가 같은 파일의 내용 대조, 충돌별 처리와 저장 직전 변경 감지를 시험했습니다. 제외 규칙과 일괄 재시도, 자원 한도 초과 후 정리, 작업 잠시 멈춤·계속·취소도 확인했습니다.
 - **압축과 해제** — AES-256 ZIP·7z, 분할, 잘못된 암호 재시도와 취소, CRC 오류, ZIP 주석, 65,537개 항목, 4 GiB + 321바이트 ZIP64를 시험했습니다. ZIP64 원본과 두 방식으로 풀어낸 결과의 SHA-256이 같았습니다.
@@ -38,6 +39,10 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\Pogae-0.17.0-win-x64.zip
 - **RAR5** — 압축 수준 5가지와 영문·한글·이모지 경로를 조합한 15건을 공식 UnRAR 7.30과 7-Zip 26.06에서 각각 풀었습니다. 폴더 구조와 파일별 SHA-256이 모두 일치했습니다. 이 PC의 Windows tar 3.8.9는 이모지가 든 경로를 건너뛰었습니다. 그런 파일은 포개나 7-Zip으로 풀어 주세요.
 - **호환성** — 7-Zip 26.06으로 표본 14개, Zip4j로 ZIP 표본 4개를 읽었습니다. Windows 도구가 만든 7종을 포개에서, 포개가 만든 TAR 압축 4종을 Windows bsdtar에서 읽었습니다. 7z·XZ 블록 경계와 작업 취소도 확인했습니다.
 - **화면과 탐색기** — 1,440장 예제 목록, 미리보기와 취소, 드래그 영역, 작업 저장, 밝은·어두운 테마를 시험했습니다. 56개 확장자의 연결과 해제는 격리한 레지스트리에서 시험했습니다.
+
+## 긴 경로에서 RAR을 만들 때
+
+0.17.0과 0.17.1에서 저장 폴더의 전체 경로가 긴 경우 `OpenRAR -6` 오류가 발생했습니다. 0.17.1에서 파일 이름의 길이를 같게 맞춰 시험했을 때 179자 경로에서는 실패했고 172자 경로에서는 성공했습니다. 파일 이름과 경로에 따라 결과가 달라질 수 있습니다. 저장 위치를 상위 폴더로 바꿔 보세요.
 
 ## 확인하지 않은 환경
 
