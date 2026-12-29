@@ -12,12 +12,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.17.1"><img alt="버전 0.17.1" src="https://raw.githubusercontent.com/hssum9409/daily_odd_builds-public/main/day-022-pogae/media/badge/version-0.17.1-teal.svg"></a>
+  <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.17.2"><img alt="버전 0.17.2" src="https://raw.githubusercontent.com/hssum9409/daily_odd_builds-public/main/day-022-pogae/media/badge/version-0.17.2-teal.svg"></a>
   <img alt="Windows 10 1809 이상 및 11 x64용" src="https://raw.githubusercontent.com/hssum9409/daily_odd_builds-public/main/day-022-pogae/media/badge/windows-x64.svg">
   <img alt="자체 소스 비공개" src="https://raw.githubusercontent.com/hssum9409/daily_odd_builds-public/main/day-022-pogae/media/badge/source-private.svg">
 </p>
 
-<p align="center"><b><a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/Pogae-0.17.1-Setup-x64.exe">설치판 받기 →</a></b> · <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/Pogae-0.17.1-win-x64.zip">휴대판 ZIP</a> · <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/SHA256SUMS.txt">SHA-256</a></p>
+<p align="center"><b><a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.2/Pogae-0.17.2-Setup-x64.exe">설치판 받기 →</a></b> · <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.2/Pogae-0.17.2-win-x64.zip">휴대판 ZIP</a> · <a href="https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.2/SHA256SUMS.txt">SHA-256</a></p>
 
 ![포개 — 초록색 표지의 노란 지퍼가 열리며 포개져 있던 여행 사진과 문서가 펼쳐집니다](media/hero-compress-extract.webp)
 
@@ -29,16 +29,16 @@ Daily Odd Builds Day 022 · 2026-11-02 기록 · Windows x64 · 한국어
 
 ## 빠른 시작
 
-1. [설치판](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/Pogae-0.17.1-Setup-x64.exe)을 실행합니다. 현재 사용자용이며 별도 .NET 설치가 필요 없습니다. **파일 연결**은 건너뛰어도 됩니다.
+1. [설치판](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.2/Pogae-0.17.2-Setup-x64.exe)을 실행합니다. 현재 사용자용이며 별도 .NET 설치가 필요 없습니다. **파일 연결**은 건너뛰어도 됩니다.
 2. **새로 압축**(`Ctrl+N`)에서 파일과 폴더를 추가합니다. ZIP, 7z, RAR 등에서 형식을 고르고 저장 위치를 확인한 뒤 **압축 시작**을 누르세요.
 3. 받은 압축 파일은 `Ctrl+O`로 열고 **압축 풀기**(`Ctrl+E`)를 누르세요. 선택한 항목이 있으면 그 항목만, 없으면 전체를 풉니다. **미리보기**에서 저장 위치와 같은 이름의 파일을 확인하고 **풀기 시작**을 누르세요.
 
-**설치 파일과 앱은 코드 서명이 없습니다.** 내려받은 파일의 SHA-256을 [대조표](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/SHA256SUMS.txt)에서 같은 이름의 값과 비교하세요. [검증 방법과 시험 환경](VERIFICATION.md)을 함께 적었습니다.
+**설치 파일과 앱은 코드 서명이 없습니다.** 내려받은 파일의 SHA-256을 [대조표](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.2/SHA256SUMS.txt)에서 같은 이름의 값과 비교하세요. [검증 방법과 시험 환경](VERIFICATION.md)을 함께 적었습니다.
 
 <details>
 <summary>휴대판, 파일 연결과 제거 방법</summary>
 
-- [휴대판 ZIP](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/Pogae-0.17.1-win-x64.zip) 전체를 **새 로컬 폴더**에 풀고 `Pogae.exe`를 실행하세요. 실행 파일과 DLL, `Licenses` 폴더를 함께 둡니다. 설치판 폴더와 섞지 마세요. 두 버전은 같은 사용자의 설정을 공유합니다.
+- [휴대판 ZIP](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.2/Pogae-0.17.2-win-x64.zip) 전체를 **새 로컬 폴더**에 풀고 `Pogae.exe`를 실행하세요. 실행 파일과 DLL, `Licenses` 폴더를 함께 둡니다. 설치판 폴더와 섞지 마세요. 두 버전은 같은 사용자의 설정을 공유합니다.
 - 설치 중 **ZIP · 7Z · RAR 추가**를 누르거나 ALZ·EGG를 포함한 56개 확장자 중 원하는 항목만 고릅니다. ‘연결 프로그램’에 포개가 추가됩니다. 두 번 클릭했을 때 열릴 앱은 **Windows 기본 앱 설정**에서 직접 선택하세요.
 - 포개 설정에서 기본 앱으로 지정되지 않은 형식만 보거나, 어느 위치의 포개가 연결됐는지 확인할 수 있습니다. 휴대판을 옮기기 전에는 그 위치에서 등록한 연결과 탐색기 메뉴를 해제하세요.
 - 설치판은 포개를 닫고 Windows 설정의 **앱 → 설치된 앱**에서 제거합니다. 개인 설정과 사용자의 압축 자료는 남습니다.
@@ -134,7 +134,9 @@ ZIP이나 ALZ를 열면 **파일명 인코딩**은 **자동**으로 시작합니
 
 ZIP과 7z에 암호를 걸면 AES-256으로 암호화합니다. ZIP에서는 파일 이름이 보이며 새 암호는 출력 가능한 ASCII 문자로 제한됩니다. **한글 암호나 파일명 보호가 필요하면 7z**를 고르고, 파일 이름을 가리려면 **파일명도 암호화**를 켜세요.
 
-**“RAR로 보내 주세요.”** 이럴 땐 **새로 압축 → 형식 → RAR**을 고르세요. 포개는 RAR5 파일을 만들고 내용을 검사한 뒤 저장합니다. 암호를 걸거나 여러 조각으로 나누려면 ZIP 또는 7z를 선택하세요. RAR을 만들 때 `OpenRAR -6` 오류가 나면 저장할 폴더의 경로를 짧게 바꿔 보세요.
+**“RAR로 보내 주세요.”** 이럴 땐 **새로 압축 → 형식 → RAR**을 고르세요. 포개는 RAR5 파일을 만들고 내용을 검사한 뒤 저장합니다. 암호를 걸거나 여러 조각으로 나누려면 ZIP 또는 7z를 선택하세요.
+
+0.17.2에서는 원본이나 저장 경로가 길 때 RAR 파일을 만들지 못하던 문제를 고쳤습니다. 압축할 파일을 상위 폴더로 옮기거나 저장할 이름을 줄일 필요가 없습니다.
 
 <p align="center">
   <img src="media/create-rar-017.png" width="612" alt="제주 여행 사진 두 장과 일정표를 제주 여행.rar로 묶는 새로 압축 창. RAR 형식에서는 암호와 분할이 꺼집니다.">
@@ -211,7 +213,7 @@ Windows 10 1809 이상 및 Windows 11 x64용입니다. Windows 11 Pro x64 한 �
 
 포개의 자체 소스와 개발 이력은 비공개입니다. ALZ·EGG를 풀 때는 EggDotNet을, RAR5를 만들 때는 OpenRAR을 사용합니다. 외부 구성 요소는 각각의 라이선스를 따릅니다. 변경한 7-Zip의 소스와 재빌드 자료는 배포본 안의 `Licenses/7-Zip`에 있습니다. 자세한 내용은 함께 제공하는 `THIRD-PARTY.md`를 참고하세요.
 
-[전체 다운로드](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.17.1) · [검증 범위와 파일 해시](VERIFICATION.md) · [제작 토큰](TOKEN-USAGE.md)
+[전체 다운로드](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.17.2) · [검증 범위와 파일 해시](VERIFICATION.md) · [제작 토큰](TOKEN-USAGE.md)
 
 ## 만든놈
 

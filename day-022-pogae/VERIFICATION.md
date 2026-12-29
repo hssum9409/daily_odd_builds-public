@@ -1,11 +1,11 @@
-# 포개 0.17.1 배포 파일과 확인 범위
+# 포개 0.17.2 배포 파일과 확인 범위
 
-[포개 전용 릴리즈](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.17.1)에서 설치판 또는 휴대판을 받으세요. 아래 두 파일과 [SHA256SUMS.txt](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/SHA256SUMS.txt)를 첨부했습니다. GitHub가 별도로 만드는 저장소 압축본에는 포개의 실행 파일이나 자체 소스가 들어 있지 않습니다.
+[포개 전용 릴리즈](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day022-pogae-v0.17.2)에서 설치판 또는 휴대판을 받으세요. 아래 두 파일과 [SHA256SUMS.txt](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.2/SHA256SUMS.txt)를 첨부했습니다. GitHub가 별도로 만드는 저장소 압축본에는 포개의 실행 파일이나 자체 소스가 들어 있지 않습니다.
 
 | 파일 | 바이트 |
 | --- | ---: |
-| [Pogae-0.17.1-Setup-x64.exe](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/Pogae-0.17.1-Setup-x64.exe) | 73,037,347 |
-| [Pogae-0.17.1-win-x64.zip](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.1/Pogae-0.17.1-win-x64.zip) | 72,270,165 |
+| [Pogae-0.17.2-Setup-x64.exe](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.2/Pogae-0.17.2-Setup-x64.exe) | 73,036,230 |
+| [Pogae-0.17.2-win-x64.zip](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day022-pogae-v0.17.2/Pogae-0.17.2-win-x64.zip) | 72,269,374 |
 
 ## 받은 파일 대조
 
@@ -14,13 +14,13 @@
 처음 설치한다면 실행 전에 받은 폴더에서 PowerShell로 해당하는 한 줄을 실행하세요. 표시되는 Hash 값을 파일 이름에 맞춰 비교합니다. 영문 대소문자는 무시해도 됩니다.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Pogae-0.17.1-Setup-x64.exe
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Pogae-0.17.1-win-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Pogae-0.17.2-Setup-x64.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Pogae-0.17.2-win-x64.zip
 ```
 
 ```text
-9ff866ac2ce70e285ae1a0aab2a1f19db608ad6d02bc289d1afb4ae8d7816a54  Pogae-0.17.1-Setup-x64.exe
-9b923ecac1add640747646aae944c39c2c9eb16931eff1e3a13482c8e55a4088  Pogae-0.17.1-win-x64.zip
+07f238b0cd2f5a8f8a8ba010e34702654262cfe3053407f9960947a1e0b24c57  Pogae-0.17.2-Setup-x64.exe
+b806b1604c8bc8fcd5ef7c1074cafbddcca3e9490b27efb5382b40104966dd3e  Pogae-0.17.2-win-x64.zip
 ```
 
 해시 목록의 `Pogae/`로 시작하는 네 항목은 휴대판 안의 앱과 작업 프로세스, `7z.dll`과 `openrar.dll`입니다. 파일의 값이 다르면 실행하지 마세요. 설치 파일과 앱에는 코드 서명이 없습니다.
@@ -30,7 +30,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\Pogae-0.17.1-win-x64.zip
 2026년 12월 29일 Windows 11 Pro x64 한 대에서 실행했습니다.
 
 - **배포 파일** — 휴대판 파일 33개를 원본과 대조했습니다. 설치판, 휴대판과 그 안의 실행 파일·모듈 4개를 포개에서 검사해 배포 목록 6개와 모두 일치했습니다.
-- **설치 시험** — 이 PC의 기존 설치를 보존하기 위해 시험용 설치 식별자와 별도 폴더를 썼습니다. 배포용과 같은 휴대판 ZIP을 사용했고 두 설치 파일의 압축 데이터 구간 70,181,647바이트가 일치했습니다. 시험용으로 신규 설치, 0.17.0에서 업그레이드, 이전 버전 덮어쓰기 거부, 손상 복구, 제거와 사용자 파일 보존을 확인했습니다. 설치한 앱으로 한글과 공백이 포함된 ZIP·CBZ·7z·TAR.GZ·RAR·RAR5·ALZ·EGG 예제를 열었습니다.
+- **설치 시험** — 이 PC의 기존 설치를 보존하기 위해 시험용 설치 식별자와 별도 폴더를 썼습니다. 배포용과 같은 휴대판 ZIP을 사용했고 두 설치 파일의 압축 데이터 구간 70,180,505바이트가 일치했습니다. 시험용으로 신규 설치, 0.17.1에서 업그레이드, 이전 버전 덮어쓰기 거부, 손상 복구, 제거와 사용자 파일 보존을 확인했습니다. 설치한 앱으로 한글과 공백이 포함된 ZIP·CBZ·7z·TAR.GZ·RAR·RAR5·ALZ·EGG 예제를 열었습니다.
 - **파일명 목록** — 자동으로 열기, 목록에서 직접 선택, 새 파일을 열 때 자동으로 돌아가기, 선택한 항목과 폴더 유지, 저장할 이름과 충돌 목록 갱신을 확인했습니다. 좁은 창과 어두운 테마에서도 시험했습니다.
 - **인코딩** — 7가지 인코딩으로 만든 ZIP 파일명 표본 91건과 ALZ 7묶음을 자동으로 읽었습니다. 18가지 인코딩을 직접 지정한 ZIP·ALZ 36건도 이름과 꺼낸 내용이 일치했습니다. 이 숫자는 준비한 표본에 한합니다. 짧은 이름과 인코딩이 섞인 자료는 직접 확인하세요.
 - **작업 관리** — 여러 조각 누락, 검사 목록 저장과 누락·불일치 표시, 크기가 같은 파일의 내용 대조, 충돌별 처리와 저장 직전 변경 감지를 시험했습니다. 제외 규칙과 일괄 재시도, 자원 한도 초과 후 정리, 작업 잠시 멈춤·계속·취소도 확인했습니다.
@@ -42,7 +42,12 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\Pogae-0.17.1-win-x64.zip
 
 ## 긴 경로에서 RAR을 만들 때
 
-0.17.0과 0.17.1에서 저장 폴더의 전체 경로가 긴 경우 `OpenRAR -6` 오류가 발생했습니다. 0.17.1에서 파일 이름의 길이를 같게 맞춰 시험했을 때 179자 경로에서는 실패했고 172자 경로에서는 성공했습니다. 파일 이름과 경로에 따라 결과가 달라질 수 있습니다. 저장 위치를 상위 폴더로 바꿔 보세요.
+0.17.1에서는 원본이나 저장 폴더의 경로가 길면 `OpenRAR -6` 오류로 RAR 압축이 중단되곤 했습니다. 0.17.2에서는 같은 179자 저장 폴더에서도 압축을 마치고 파일을 다시 풀었습니다.
+
+- 원본과 저장 위치, 파일 이름 길이를 바꿔 가며 16가지 조합으로 시험했습니다. 포개와 7-Zip, UnRAR로 각각 풀어 원본의 폴더 구조와 파일 내용을 대조했습니다.
+- 별도 시험에서는 확장자를 포함해 이름이 255자인 RAR 파일을 전체 경로 1,466자인 위치에 저장하고 SHA-256 대조표를 확인했습니다. 작업을 취소하거나 이름이 겹쳐 저장을 중단해도 기존 파일은 그대로였습니다.
+
+경로 길이는 이 PC에서 확인한 사례입니다. 저장 장치와 파일 시스템에 따라 사용할 수 있는 이름과 길이가 달라집니다.
 
 ## 확인하지 않은 환경
 
