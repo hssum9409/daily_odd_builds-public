@@ -185,7 +185,7 @@ Chrome 웹 스토어 설치 · Windows Chrome 검증 · 확장·오류 서버 �
 
 지난번엔 몇 개 했더라? 오늘 적을 칸 옆에 지난 기록을 띄워 뒀습니다.
 
-[Android 8.0 이상 APK](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day023-set-journal-v1.1.0/SetJournal-1.1.0.apk) · [릴리스와 체크섬](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day023-set-journal-v1.1.0) · [화면과 사용법](day-023-set-journal/README.md) · [포털 상세](https://daily-odd-builds-portal.web.app/detail?id=day-2026-11-03)
+[Android 8.0 이상 · APK 1.7.2](https://github.com/hssum9409/daily_odd_builds-public/releases/download/day023-set-journal-v1.7.2/SetJournal-1.7.2.apk) · [릴리스와 체크섬](https://github.com/hssum9409/daily_odd_builds-public/releases/tag/day023-set-journal-v1.7.2) · [화면과 사용법](day-023-set-journal/README.md) · [포털 상세](https://daily-odd-builds-portal.web.app/detail?id=day-2026-11-03)
 <!-- day023:end -->
 
 <!-- day024:start -->
